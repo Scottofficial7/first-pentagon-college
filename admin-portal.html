@@ -6143,7 +6143,7 @@ async function openFeeAction(id) {
     const newPaid = Math.min((s.feePaid||0) + amt, s.feeDue||0);
     const newFee = newPaid >= (s.feeDue||0) ? 'Paid' : newPaid > 0 ? 'Partial' : 'Unpaid';
     await SMA.updateStudent(s.id, { feePaid: newPaid, fee: newFee });
-    await SMA.addPayment({ studentId: s.id, student: studentName(s), class: s.class, amount: amt, method: document.getElementById('feeUpdateMethod').value });
+    await SMA.addPayment({ studentId: s.id, student: studentName(s), class: s.class, amount: amt, method: document.getElementById('feeUpdateMethod').value, status: 'Confirmed', confirmedDate: new Date().toISOString().split('T')[0], balanceAfter: Math.max((s.feeDue||0) - newPaid, 0) });
     renderFees(); renderStudentsTable();
     closeModal('feeConfirmModal');
     showToast(`✅ Payment of ₦${amt.toLocaleString()} recorded for ${studentName(s)}`, 'success');
@@ -9125,11 +9125,11 @@ window.SMA = (() => {
       // Settings
       await setDoc('config', 'settings', {
         schoolName: 'First Pentagon College',
-        address:    '12 Academy Road, Lagos, Nigeria',
+        address:    '3 C.A.C. Close, Off Aiyetoro Street, Ilaje-Ajah, Lagos.',
         session:    '2025/2026',
         term:       'Third Term',
         email:      'firstpentagoncollege01@gmail.com',
-        phone:      '+234 801 234 5678',
+        phone:      '08037039232',
         fees: { PrePrimary: 45000, Primary: 45000, JSS: 55000, SSS: 65000 }
       });
 
@@ -9612,7 +9612,8 @@ window.SMA = (() => {
     const id = 'PAY' + String(payments.length + 1).padStart(3, '0') + '_' + Date.now();
     const ref = 'FPC' + Date.now();
     const { screenshotProof, ...rest } = data;
-    const payment = { id, ...rest, ref, date: new Date().toISOString().split('T')[0], status: 'Pending', hasProof: !!screenshotProof };
+    const payment = { id, ...rest, ref, date: new Date().toISOString().split('T')[0], status: rest.status || 'Pending', hasProof: !!screenshotProof };
+    if (payment.status === 'Confirmed') { const st = await getSettings(); payment.term = st.term; payment.session = st.session; }
     payments.unshift(payment);
     await saveList(KEY.PAYMENTS, payments);
     if (screenshotProof) {
@@ -9643,6 +9644,9 @@ window.SMA = (() => {
       student.feePaid = Math.min((student.feePaid || 0) + pay.amount, student.feeDue);
       student.fee = student.feePaid >= student.feeDue ? 'Paid' : student.feePaid > 0 ? 'Partial' : 'Unpaid';
       await updateStudent(student.id, student);
+      const st = await getSettings(); pay.term = st.term; pay.session = st.session;
+      pay.balanceAfter = Math.max((student.feeDue || 0) - student.feePaid, 0);
+      await saveList(KEY.PAYMENTS, payments);
     }
     await logActivity(`Fee confirmed: ${pay.student} – ₦${pay.amount.toLocaleString()}`, '✅', 'success');
     return true;

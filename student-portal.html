@@ -1023,6 +1023,7 @@
     #searchResults::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
   </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -1269,6 +1270,7 @@
           </div>
         </div>
         <div class="tab-panel" id="tab-fees">
+          <button type="button" id="genReceiptBtn" onclick="openReceipt('TOTAL')" style="display:inline-flex;align-items:center;gap:.6rem;margin-bottom:1.25rem;padding:.85rem 1.5rem;border:0;border-radius:12px;background:#1f3864;color:#fff;font:700 .95rem inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 16px rgba(31,56,100,.28)">🧾 Generate School Receipt</button>
 
     
 
@@ -3097,6 +3099,7 @@ async function renderFees() {
         } else {
           proofCell = `<span style="font-size:.7rem;color:var(--muted)">—</span>`;
         }
+        if (p.status === 'Confirmed') proofCell = (p.hasProof ? proofCell + ' ' : '') + `<button class="btn-sm rc-row-btn" style="font-size:.72rem;padding:3px 10px" onclick="openReceipt('${p.id}')">🧾 Receipt</button>`;
         return `
           <tr>
             <td style="font-size:.8rem;color:var(--muted)">${p.ref||p.id}</td>
@@ -4664,11 +4667,11 @@ window.SMA = (() => {
       // Settings
       await setDoc('config', 'settings', {
         schoolName: 'First Pentagon College',
-        address:    '12 Academy Road, Lagos, Nigeria',
+        address:    '3 C.A.C. Close, Off Aiyetoro Street, Ilaje-Ajah, Lagos.',
         session:    '2025/2026',
         term:       'Third Term',
         email:      'firstpentagoncollege01@gmail.com',
-        phone:      '+234 801 234 5678',
+        phone:      '08037039232',
         fees: { PrePrimary: 45000, Primary: 45000, JSS: 55000, SSS: 65000 }
       });
 
@@ -6157,5 +6160,110 @@ window.addEventListener('message', async (e) => {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <!-- KID ZONE NEW GAME BLOBS -->
 <script src="sma-push-notifications.js"></script>
+<script id="fpc-receipt">
+(function(){
+const SIG='data:image/png;base64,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';
+const LOGO='images/PENTAGON WEB LOGO 1.png', BLUE='#1f3864';
+const img=src=>new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;});
+const ONE=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+const TEN=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+function words(n){
+  if(n<20) return ONE[n];
+  if(n<100) return TEN[n/10|0]+(n%10?'-'+ONE[n%10]:'');
+  if(n<1000) return ONE[n/100|0]+' Hundred'+(n%100?' and '+words(n%100):'');
+  for(const [v,name] of [[1e9,'Billion'],[1e6,'Million'],[1e3,'Thousand']])
+    if(n>=v) return words(Math.floor(n/v))+' '+name+(n%v?(n%v<100?' and ':', ')+words(n%v):'');
+}
+async function draw(id){
+  const s=currentStudentData, all=await SMA.getPayments();
+  const mine=all.filter(p=>p.studentId===s.id&&p.status==='Confirmed');
+  let p=mine.find(x=>x.id===id);
+  if(id==='TOTAL'){const paid=Number(s.feePaid||0);p={id:String(s.id).replace(/\D/g,'')+Math.round(paid),amount:paid,date:new Date().toISOString().split('T')[0],balanceAfter:s.feeDue>0?Math.max(s.feeDue-paid,0):null,total:true};}
+  if(!p) throw new Error('Payment not confirmed');
+  const stamp=x=>(x.confirmedDate||x.date||'')+(String(x.id).split('_')[1]||'');
+  let bal=p.balanceAfter;
+  if(bal==null){
+    const later=mine.filter(x=>stamp(x)>stamp(p)).reduce((t,x)=>t+Number(x.amount||0),0);
+    const paid=Number(s.feePaid||0)-later;
+    if(paid>=Number(p.amount) && s.feeDue>0) bal=Math.max(s.feeDue-paid,0);
+  }
+  const amt=Math.round(Number(p.amount)*100), naira=Math.floor(amt/100), kobo=amt%100;
+  const cv=document.createElement('canvas'); cv.width=1400; cv.height=1000;
+  const x=cv.getContext('2d');
+  const text=(t,px,py,size,o={})=>{x.font=(o.i?'italic ':'')+(o.b===false?'':'bold ')+size+'px '+(o.f||'Arial, sans-serif');x.fillStyle=o.c||BLUE;x.textAlign=o.a||'left';x.fillText(t,px,py,o.w);};
+  const rule=(a,b,y,h=2)=>{x.fillStyle=BLUE;x.fillRect(a,y,b-a,h);};
+  const serif='Georgia, "Times New Roman", serif';
+  const label=(t,px,py)=>{text(t,px,py,30,{i:true,f:serif});return px+x.measureText(t).width+12;};
+  const fill=(t,px,py,w)=>text(t,px,py-6,30,{b:false,c:'#111',w});
+  x.fillStyle='#fff';x.fillRect(0,0,1400,1000);
+  const lg=await img(LOGO);if(lg){const lk=Math.min(205/lg.width,200/lg.height);x.drawImage(lg,152-lg.width*lk/2,40,lg.width*lk,lg.height*lk);}
+  const info=(await SMA.getSettings())||{}, real=v=>v&&!/12 Academy Road|801 234 5678/.test(v)?v:'';
+  text(String(info.schoolName||'First Pentagon College').toUpperCase(),815,115,66,{a:'center',w:1040});
+  text(real(info.address)||'3 C.A.C. Close, Off Aiyetoro Street, Ilaje-Ajah, Lagos.',815,170,30,{a:'center',w:1040});
+  text('Tel: '+(real(info.phone)||'08037039232'),815,212,30,{a:'center'});
+  rule(50,1350,285,6);
+  x.fillStyle=BLUE;x.fillRect(90,258,360,60);
+  text('R e c e i p t',270,301,40,{a:'center',c:'#fff'});
+  const no=String(p.id).replace(/\D/g,'').slice(-7).padStart(7,'0');
+  text('Nº '+no,620,350,42,{c:'#111',f:'"Courier New", monospace'});
+  const st=(await SMA.getSettings())||{};
+  let e=label('Term:',50,385);rule(e,300,390);fill(p.term||st.term||'—',e+8,390,290-e);
+  e=label('Session:',325,385);rule(e,600,390);fill(p.session||st.session||'—',e+8,390,590-e);
+  e=label('Date',960,385);rule(e,1350,390);fill(p.confirmedDate||p.date||'',e+10,390);
+  e=label('Received from:',50,450);rule(e,1350,455);fill(([s.firstName,s.lastName].filter(Boolean).join(' ')||s.name||p.student||s.username||'')+(s.class?'  ('+s.class+')':''),e+10,455,1340-e);
+  const sum=(words(naira)||'Zero')+' Naira'+(kobo?', '+words(kobo)+' Kobo':'')+' Only';
+  e=label('The sum of:',50,520);rule(e,1350,525);rule(50,1350,595);
+  x.font='30px Arial';let first='',rest='';
+  for(const w of sum.split(' ')){if(!rest&&x.measureText(first+w).width<1330-e)first+=w+' ';else rest+=w+' ';}
+  fill(first,e+10,525);fill(rest,60,595,1280);
+  e=label('Being part/full payment for:',50,665);rule(e,800,670);
+  fill((p.description||'School Fees')+(bal==null?'':bal>0?' (Part payment)':' (Full payment)'),e+8,670,792-e);
+  rule(50,800,740);
+  e=label('Cash/Cheque No.:',825,665);rule(e,1350,670);const src=p.total?mine.slice().sort((a,b)=>stamp(b).localeCompare(stamp(a)))[0]:p;
+  fill(!src?'—':/cash/i.test(src.method||'')?'Cash':(src.ref||'—'),e,670,1350-e);
+  e=label('Balance:',825,740);rule(e,1350,745);fill(bal==null?'—':'₦'+Number(bal).toLocaleString(),e+10,745);
+  x.strokeStyle=BLUE;x.lineWidth=3;x.strokeRect(50,800,500,90);
+  text('₦',75,857,40);text(naira.toLocaleString(),390,857,40,{a:'right',c:'#111'});
+  text(':',415,857,40);text(String(kobo).padStart(2,'0'),455,857,40,{c:'#111'});text('K',510,857,36);
+    const sig=await img(SIG);if(sig){const sw=sig.width*100/sig.height;x.drawImage(sig,1105-sw/2,775,sw,100);}
+  rule(860,1350,875);
+  text('FOR: FIRST PENTAGON COLLEGE',1105,912,28,{a:'center'});
+  x.globalAlpha=.75;rule(50,1350,935,42);x.globalAlpha=1;
+  return {cv,no};
+}
+function savePdf(url,name){const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a5'});pdf.addImage(url,'PNG',0,0,210,148);pdf.save(name);}
+function printIt(url){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';
+  f.onload=()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000);};
+  f.srcdoc='<style>@page{size:A5 landscape;margin:0}body{margin:0}img{width:100%}</style><img src="'+url+'">';
+  document.body.appendChild(f);}
+const css=document.createElement('style');
+css.textContent='.rc-bg{position:fixed;inset:0;z-index:99999;background:rgba(10,15,45,.65);display:flex;padding:14px;overflow:auto}.rc-box{margin:auto;width:100%;max-width:440px;background:#fff;color:#1f2544;border-radius:16px;padding:1.25rem;box-shadow:0 20px 60px rgba(0,0,0,.35)}.rc-box.wide{max-width:860px}.rc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-weight:800;font-size:1.05rem}.rc-x{border:0;background:#eef0f8;color:#1f2544;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem}.rc-opts{display:grid;gap:.6rem}.rc-opt{display:flex;gap:.9rem;align-items:center;text-align:left;padding:.9rem 1rem;border:1.5px solid #dde1ef;border-radius:12px;background:#fff;color:inherit;font-family:inherit;cursor:pointer}.rc-opt:hover{border-color:#1f3864;background:#f4f6fc}.rc-opt b{display:block}.rc-opt small{color:#6b7090}.rc-opt i{font-style:normal;font-size:1.4rem}.rc-img{display:none;width:100%;margin-top:1rem;border:1px solid #dde1ef;border-radius:8px}';
+css.textContent+='.rc-bg *{box-sizing:border-box}.rc-scroll{overflow:auto;-webkit-overflow-scrolling:touch}.rc-img{cursor:zoom-in;max-width:none;height:auto}.rc-img.zoom{width:250%;cursor:zoom-out}.rc-hint{display:none;margin:.4rem 0 0;text-align:center;color:#6b7090;font-size:.75rem}@media(max-width:640px),(max-height:500px){.rc-bg{padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.rc-box{padding:.85rem;border-radius:14px}.rc-box.wide .rc-opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.rc-box.wide .rc-opt{flex-direction:column;gap:.2rem;padding:.55rem .25rem;text-align:center}.rc-box.wide .rc-opt small{display:none}.rc-box.wide .rc-opt b{font-size:.72rem}.rc-box.wide .rc-hint{display:block}}@media(max-width:640px){#genReceiptBtn{display:flex!important;width:100%;justify-content:center}.fees-table .rc-row-btn{display:block;margin-top:4px}}';
+css.textContent+='.rc-page{display:none}.rc-bg.page{padding:0;background:#eef0f8}.rc-bg.page .rc-box{max-width:none;min-height:100%;margin:0;border-radius:0;box-shadow:none;background:#eef0f8;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}.rc-bg.page .rc-head,.rc-bg.page .rc-opts{display:none}.rc-bg.page .rc-page{display:block;max-width:max(340px,min(1000px,calc((100vh - 110px) * 1.4)));margin:0 auto}.rc-bar{display:flex;flex-wrap:wrap;gap:8px}.rc-bar button{border:1.5px solid #1f3864;border-radius:10px;padding:.6rem 1rem;background:#1f3864;color:#fff;font:700 .85rem inherit;font-family:inherit;cursor:pointer}.rc-bar .rc-back{background:#fff;color:#1f3864;margin-right:auto}.rc-page .rc-img{display:block;background:#fff}.rc-page .rc-hint{display:block}';
+document.head.appendChild(css);
+window.openReceipt=async function(id){
+  const back=document.createElement('div');back.className='rc-bg';
+  back.innerHTML='<div class="rc-box" role="dialog" aria-modal="true" aria-label="School fees receipt"><div class="rc-head"><span>School Fees Receipt</span><button class="rc-x" aria-label="Close">✕</button></div><div class="rc-body">Preparing your receipt…</div></div>';
+  const esc=e=>{if(e.key==='Escape')close();}, close=()=>{back.remove();document.removeEventListener('keydown',esc);};
+  back.onclick=e=>{if(e.target===back)close();};back.querySelector('.rc-x').onclick=close;
+  document.addEventListener('keydown',esc);document.body.appendChild(back);
+  const body=back.querySelector('.rc-body');
+  try{
+    const f=(await SMA.getStudents()).find(x=>x.id===currentStudentData.id); if(f)Object.assign(currentStudentData,f);
+    if(id==='TOTAL'&&!(currentStudentData.feePaid>0)){body.textContent='No confirmed payment yet. Your receipt will be ready once admin confirms your payment.';return;}
+    const r=await draw(id), url=r.cv.toDataURL('image/png'), file='FPC-Receipt-'+r.no+'.pdf';
+    const opt=(k,icon,title,sub)=>'<button class="rc-opt" data-k="'+k+'"><i>'+icon+'</i><span><b>'+title+'</b><small>'+sub+'</small></span></button>';
+    body.innerHTML='<div class="rc-opts">'+opt('view','👁️','View Receipt','See it on screen')+opt('down','⬇️','Download Receipt','Save as a PDF file')+opt('print','🖨️','Print Receipt','Send to a printer')+'</div><div class="rc-page"><div class="rc-bar"><button class="rc-back">← Back</button><button data-p="down">⬇️ Download</button><button data-p="print">🖨️ Print</button></div><div class="rc-scroll"><img class="rc-img" alt="School fees receipt"></div><p class="rc-hint">Tap the receipt to zoom in or out</p></div>';
+    const pic=body.querySelector('img');pic.src=url;pic.onclick=()=>pic.classList.toggle('zoom');
+    body.querySelector('[data-k=view]').onclick=()=>{back.classList.add('page');back.scrollTop=0;};
+    body.querySelector('.rc-back').onclick=()=>{back.classList.remove('page');pic.classList.remove('zoom');};
+    body.querySelector('[data-p=down]').onclick=()=>savePdf(url,file);
+    body.querySelector('[data-p=print]').onclick=()=>printIt(url);
+    body.querySelector('[data-k=down]').onclick=()=>savePdf(url,file);
+    body.querySelector('[data-k=print]').onclick=()=>printIt(url);
+  }catch(err){console.error(err);body.textContent='Could not create the receipt. Please refresh the page and try again.';}
+};
+})();
+</script>
 </body>
 </html>

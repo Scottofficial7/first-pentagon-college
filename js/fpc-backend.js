@@ -108,11 +108,11 @@ window.SMA = (() => {
       // Settings
       await setDoc('config', 'settings', {
         schoolName: 'First Pentagon College',
-        address:    '12 Academy Road, Lagos, Nigeria',
+        address:    '3 C.A.C. Close, Off Aiyetoro Street, Ilaje-Ajah, Lagos.',
         session:    '2025/2026',
         term:       'Third Term',
         email:      'firstpentagoncollege01@gmail.com',
-        phone:      '+234 801 234 5678',
+        phone:      '08037039232',
         fees: { PrePrimary: 45000, Primary: 45000, JSS: 55000, SSS: 65000 }
       });
 
@@ -676,6 +676,9 @@ window.SMA = (() => {
       );
       student.fee = student.feePaid >= student.feeDue ? 'Paid' : student.feePaid > 0 ? 'Partial' : 'Unpaid';
       await updateStudent(student.id, student);
+      const st = await getSettings(); pay.term = st.term; pay.session = st.session;
+      pay.balanceAfter = Math.max((student.feeDue || 0) - student.feePaid, 0);
+      await saveList(KEY.PAYMENTS, payments);
     }
     await logActivity(`Fee confirmed: ${pay.student} – ₦${pay.amount.toLocaleString()}`, '✅', 'success');
     return true;
