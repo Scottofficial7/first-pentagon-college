@@ -1344,7 +1344,7 @@
                 <div class="bt-step-num">2</div>
                 <div class="bt-step-body">
                   <div class="bt-step-title">Open Your Bank App &amp; Transfer</div>
-                  <div class="bt-step-desc">Paste the account number, enter <strong id="inlineAmountStep" style="color:var(--danger)">your outstanding balance</strong> and use your <strong>Student ID (<span id="inlineStudentId" style="color:var(--navy)">—</span>)</strong> as the transfer narration/description so the bursar can identify your payment.</div>
+                  <div class="bt-step-desc">Paste the account number, enter <strong id="inlineAmountStep" style="color:var(--danger)">your outstanding balance</strong>.</div>
                 </div>
               </div>
               <div class="bt-step">
@@ -1451,7 +1451,6 @@
             <div class="card-title" style="margin-bottom:.4rem;font-size:.9rem">
               🏦 School Bank Account (Quick Reference)
             </div>
-            <p style="font-size:.8rem;color:#555;line-height:1.5">Always use your Student ID as the transfer narration so payments can be identified quickly.</p>
             <div class="bank-grid">
               <div class="bank-item"><div class="bi-label">Bank</div><div class="bi-val">Moniepoint</div></div>
               <div class="bank-item"><div class="bi-label">Account Name</div><div class="bi-val">SCHOOL MASTERS ACADEMY</div></div>
@@ -1746,10 +1745,6 @@
           <div class="pib-label">Outstanding Balance</div>
           <div class="pib-val" id="payAmount">₦0</div>
         </div>
-        <div class="pay-info-box">
-          <div class="pib-label">Your Reference / Narration</div>
-          <div class="pib-val" id="payRefCode" style="font-size:.82rem;letter-spacing:.5px">—</div>
-        </div>
       </div>
 
       <!-- How much did you actually send? -->
@@ -1782,10 +1777,6 @@
         </button>
       </div>
 
-      <!-- Reminder -->
-      <div style="background:var(--gold-light);border:1.5px solid #f4b4b4;border-radius:10px;padding:.75rem 1rem;font-size:.82rem;color:#92400e;margin-bottom:1.1rem;line-height:1.5">
-        💡 Use <strong id="payNarration">your Student ID</strong> as the <strong>transfer narration</strong> so the bursar can identify your payment.
-      </div>
 
       <!-- Screenshot proof upload -->
       <div style="margin-bottom:1rem">
@@ -3118,7 +3109,7 @@ async function renderFees() {
     paySection.style.display = 'block';
     document.getElementById('feeOutstandingLabel').textContent = '₦' + feeBal.toLocaleString();
     document.getElementById('inlineAmountStep').textContent = '₦' + feeBal.toLocaleString();
-    if (currentStudentData) document.getElementById('inlineStudentId').textContent = currentStudentData.id;
+    if (currentStudentData) { const el = document.getElementById('inlineStudentId'); if (el) el.textContent = currentStudentData.id; }
   } else {
     paySection.style.display = 'none';
   }
@@ -3437,8 +3428,8 @@ function openPayModal(desc, amount) {
   const sid = currentStudentData ? currentStudentData.id : 'STU';
   document.getElementById('payAmount').textContent = '₦' + Number(payingAmount).toLocaleString();
   document.getElementById('payAmountStep').textContent = '₦' + Number(payingAmount).toLocaleString();
-  document.getElementById('payRefCode').textContent = sid;
-  document.getElementById('payNarration').textContent = sid;
+  { const el = document.getElementById('payRefCode'); if (el) el.textContent = sid; }
+  { const el = document.getElementById('payNarration'); if (el) el.textContent = sid; }
   // reset actual amount input
   const inp = document.getElementById('payActualAmount');
   if (inp) { inp.value = ''; inp.style.borderColor = 'var(--border)'; }
