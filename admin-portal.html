@@ -12241,7 +12241,8 @@ _registerPageHook('exams', () => {
       if (!m || !KINDS[m[1]]) return;
       if (m[1] === 'quickApprove' && !m[2].includes("'Approved'")) return;
       if (btn.closest('.modal, .modal-backdrop, #reviewModal, #proofModal')) return;
-      const list = btn.parentElement.closest('[id]');
+      // cards have ids of their own, so skip them and use the list that holds all the cards
+      const list = btn.parentElement.closest('[id]:not([id^="rsub_"]):not([id^="asub_"]):not([id^="pay-"])');
       if (!list) return;
       btn.dataset.bulk = '1';
       const box = document.createElement('input');
