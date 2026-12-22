@@ -3321,17 +3321,17 @@
 <div class="modal-backdrop" id="newSessionModal">
   <div class="modal modal-wide" style="max-width:640px">
     <div class="modal-header">
-      <div class="modal-title">🎓 Start New Session</div>
+      <div class="modal-title">🎓 Change Session / Term</div>
       <button class="modal-close" onclick="cancelNewSessionChange()">✕</button>
     </div>
     <div class="modal-body">
       <div style="background:var(--info-bg);border:1.5px solid var(--info);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:1.2rem;font-size:.85rem;color:var(--info-text);line-height:1.6">
-        You're changing the session from <strong id="nsOldSession">—</strong> to <strong id="nsNewSession">—</strong>.
+        You're changing from <strong id="nsOldSession">—</strong> to <strong id="nsNewSession">—</strong>.
         This shared database powers the <strong>Admin</strong>, <strong>Teacher</strong>, and <strong>Student</strong>
         portals, so whatever you choose below applies everywhere at once — nobody needs to do anything on their end.
       </div>
 
-      <div style="font-size:.85rem;font-weight:800;color:var(--text);margin-bottom:.5rem">What would you like to do with last session's data?</div>
+      <div style="font-size:.85rem;font-weight:800;color:var(--text);margin-bottom:.5rem">Save or delete? Tick what should be removed.</div>
       <div id="nsChecklist" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem .8rem;font-size:.82rem;margin-bottom:.6rem">
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkResults" checked> Results & report cards</label>
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkPayments" checked onchange="document.getElementById('nsChkResetFees').disabled=!this.checked"> Fee payments</label>
@@ -3339,7 +3339,7 @@
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkLessons" checked> Lesson plans & notes</label>
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkClassNotes" checked> Class notes & assignments</label>
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkAnnouncements" checked> Announcements</label>
-        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkExams" checked> Online exams & results</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkExams" checked> Online exams & timetables</label>
         <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="nsChkActivity" checked> Activity log</label>
       </div>
       <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;margin:.3rem 0 1rem;padding:.5rem .7rem;background:var(--surface-2,#f6f6f8);border-radius:8px">
@@ -3347,7 +3347,7 @@
       </label>
 
       <div style="font-size:.76rem;color:var(--muted);margin-bottom:1.1rem">
-        🔒 Never touched: student &amp; teacher records, login accounts, school settings, and fee rates.
+        🔒 Never touched: student &amp; teacher records, login accounts, school settings, and fee rates. Payment screenshots are not included in the backup.
       </div>
 
       <div id="nsProgress" style="display:none;margin-bottom:1rem">
@@ -3360,7 +3360,7 @@
       <div style="display:flex;flex-direction:column;gap:.6rem">
         <button class="btn btn-crimson" style="width:100%" onclick="newSessionAction('backup')" id="nsBackupEraseBtn">📦 Download Backup, Then Erase Selected Data</button>
         <button class="btn btn-outline" style="width:100%" onclick="newSessionAction('erase')" id="nsEraseOnlyBtn">🗑️ Erase Selected Data Without Backup</button>
-        <button class="btn btn-outline" style="width:100%" onclick="newSessionAction('keep')" id="nsKeepBtn">➡️ Keep All Data — Just Switch the Session Label</button>
+        <button class="btn btn-outline" style="width:100%" onclick="newSessionAction('keep')" id="nsKeepBtn">➡️ Keep All Data — Just Change Session / Term</button>
       </div>
     </div>
     <div class="modal-footer">
@@ -4116,14 +4116,12 @@ async function saveSettingsForm() {
     }
   };
 
-  // If the admin actually changed the session (e.g. "2025/2026" → "2026/2027"),
-  // route through the New Session modal so they can choose what happens to
-  // last session's data before the change is committed. A term-only change
-  // doesn't trigger this — only the session itself.
-  const oldSession = (current.session || '').trim();
-  const newSession = (updated.session || '').trim();
-  if (newSession && oldSession && newSession !== oldSession) {
-    openNewSessionModal(updated, oldSession, newSession);
+  // Any change of session or term asks what to do with the current data first.
+  const oldLabel = `${(current.session || '').trim()} ${current.term || ''}`.trim();
+  const newLabel = `${(updated.session || '').trim()} ${updated.term || ''}`.trim();
+  if (oldLabel && newLabel !== oldLabel) {
+    const sessionChanged = (updated.session || '').trim() !== (current.session || '').trim();
+    openNewSessionModal(updated, oldLabel, newLabel, sessionChanged);
     return;
   }
 
@@ -4137,12 +4135,15 @@ async function saveSettingsForm() {
 ════════════════════════════════════════════ */
 let _pendingSessionSettings = null;
 
-function openNewSessionModal(pendingSettings, oldSession, newSession) {
+function openNewSessionModal(pendingSettings, oldSession, newSession, sessionChanged) {
   _pendingSessionSettings = pendingSettings;
   document.getElementById('nsOldSession').textContent = oldSession;
   document.getElementById('nsNewSession').textContent = newSession;
   document.getElementById('nsProgress').style.display = 'none';
   _setNsProgress(0, '');
+  document.querySelectorAll('#nsChecklist input').forEach(c => c.checked = sessionChanged);
+  document.getElementById('nsChkResetFees').checked = false;
+  document.getElementById('nsChkResetFees').disabled = !sessionChanged;
   ['nsBackupEraseBtn','nsEraseOnlyBtn','nsKeepBtn'].forEach(id => document.getElementById(id).disabled = false);
   openModal('newSessionModal');
 }
@@ -4183,6 +4184,11 @@ function _nsSelectedOptions() {
 async function newSessionAction(mode) {
   if (!_pendingSessionSettings) return;
 
+  if (mode !== 'keep' && !document.querySelector('#nsChecklist input:checked')) {
+    showToast('Tick at least one item to delete, or choose Keep All Data.', 'error');
+    return;
+  }
+
   if (mode === 'erase') {
     const ok = confirm('This will permanently erase the selected data for everyone (Admin, Teacher and Student portals) — no backup will be downloaded. This cannot be undone. Continue?');
     if (!ok) return;
@@ -4197,7 +4203,7 @@ async function newSessionAction(mode) {
       await SMA.saveSettings(_pendingSessionSettings);
       applyAdminUI();
       await loadSettings();
-      showToast('✅ Session updated — all previous data was kept.', 'success');
+      showToast('✅ Session/term updated — all data was kept.', 'success');
       closeModal('newSessionModal');
       _pendingSessionSettings = null;
       return;
@@ -4207,13 +4213,19 @@ async function newSessionAction(mode) {
 
     if (mode === 'backup') {
       _setNsProgress(10, 'Downloading backup to your computer…');
-      await downloadBackup(); // reuses the existing full-data backup/export flow
+      const saved = await downloadBackup();
+      if (!saved || !confirm('Check that the backup file is in your Downloads folder. Delete the selected data now?')) {
+        progWrap.style.display = 'none';
+        return; // nothing deleted, session/term unchanged
+      }
       _setNsProgress(55, 'Backup saved. Erasing selected data…');
     } else {
       _setNsProgress(20, 'Erasing selected data…');
     }
 
-    await SMA.eraseSessionData(_nsSelectedOptions());
+    const opts = _nsSelectedOptions();
+    await SMA.eraseSessionData(opts);
+    if (opts.results) _pendingSessionSettings.resultsReleased = false;
     _setNsProgress(85, 'Saving new session…');
     await SMA.saveSettings(_pendingSessionSettings);
     applyAdminUI();
@@ -4221,8 +4233,8 @@ async function newSessionAction(mode) {
     _setNsProgress(100, 'Done!');
 
     showToast(mode === 'backup'
-      ? '✅ Backup downloaded and previous session data erased.'
-      : '✅ Previous session data erased.', 'success');
+      ? '✅ Backup downloaded and selected data deleted.'
+      : '✅ Selected data deleted.', 'success');
     setTimeout(() => { closeModal('newSessionModal'); progWrap.style.display = 'none'; _setNsProgress(0,''); }, 900);
     _pendingSessionSettings = null;
   } catch (e) {
@@ -4385,12 +4397,12 @@ async function downloadBackup() {
       SMA.getNotifications(),
       SMA.getTimetable(),                                                    // now reads config/admin_ui → timetable_v2
       SMA.getAllResults(),                                                    // full config/results map
-      SMA.getAllAttendanceRecords ? SMA.getAllAttendanceRecords().catch(() => ({})) : Promise.resolve({}),
-      SMA.getAllOnlineExams       ? SMA.getAllOnlineExams().catch(() => [])        : Promise.resolve([]),
-      SMA.getAllExamResults       ? SMA.getAllExamResults().catch(() => [])        : Promise.resolve([]),
-      SMA.getAllResultSubmissions ? SMA.getAllResultSubmissions().catch(() => [])  : Promise.resolve([]),
-      SMA.getAllTpExamResults     ? SMA.getAllTpExamResults().catch(() => ({}))    : Promise.resolve({}),
-      SMA.getAllDistributedTimetables ? SMA.getAllDistributedTimetables().catch(() => ({})) : Promise.resolve({}),
+      SMA.getAllAttendanceRecords ? SMA.getAllAttendanceRecords() : Promise.resolve({}),
+      SMA.getAllOnlineExams       ? SMA.getAllOnlineExams()        : Promise.resolve([]),
+      SMA.getAllExamResults       ? SMA.getAllExamResults()        : Promise.resolve([]),
+      SMA.getAllResultSubmissions ? SMA.getAllResultSubmissions()  : Promise.resolve([]),
+      SMA.getAllTpExamResults     ? SMA.getAllTpExamResults()    : Promise.resolve({}),
+      SMA.getAllDistributedTimetables ? SMA.getAllDistributedTimetables() : Promise.resolve({}),
     ]);
 
     clearInterval(tickInterval);
@@ -4447,10 +4459,12 @@ async function downloadBackup() {
     if (meta) meta.textContent = `✅ ${filename} · ${sizekb} KB · ${new Date().toLocaleTimeString()}`;
     await SMA.logActivity('Admin exported data backup', '🗄️', 'info');
     showToast('✅ Backup downloaded!', 'success');
+    return true;
   } catch(e) {
     console.error('Backup error:', e);
     showToast('❌ Backup failed: ' + (e.message || e), 'error');
     if (meta) meta.textContent = '❌ Backup failed. Check console for details.';
+    return false;
   } finally {
     btn.disabled = false;
     btn.textContent = '⬇️ Download Backup';
@@ -10028,8 +10042,51 @@ window.SMA = (() => {
   /* ═══════════ INIT ═══════════ */
   seedDefaults(); // fire-and-forget on load
 
+  /* ═══════════ SESSION / TERM DATA DELETE ═══════════ */
+  async function _deleteCollection(name) {
+    const docs = (await db.collection(name).get()).docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = db.batch();
+      docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    }
+  }
+
+  // Deletes only what is flagged. Errors are thrown so the term is not changed after a failed delete.
+  async function eraseSessionData(o = {}) {
+    if (o.results) {
+      for (const c of ['results', 'teacher_result_submissions', 'tp_exam_results']) await _deleteCollection(c);
+      await setDoc('config', 'results', {});
+      await setDoc('config', 'withheldResults', {});
+    }
+    if (o.payments) {
+      await saveList(KEY.PAYMENTS, []);
+      await _deleteCollection('proofs');
+    }
+    if (o.attendance) {
+      for (const c of ['attendance', 'attendance_submissions', 'submission_tracker']) await _deleteCollection(c);
+    }
+    if (o.lessonPlans)   await saveList(KEY.LESSON_PLANS, []);
+    if (o.lessonNotes)   await saveList(KEY.LESSON_NOTES, []);
+    if (o.classNotes)    await saveList(KEY.CLASS_NOTES, []);
+    if (o.assignments)   await saveList(KEY.ASSIGNMENTS, []);
+    if (o.announcements) await saveList(KEY.ANNOUNCEMENTS, []);
+    if (o.exams) {
+      for (const c of ['online_exams', 'exam_results', 'distributed_timetables']) await _deleteCollection(c);
+    }
+    if (o.notifications) await saveList(KEY.NOTIFICATIONS, []);
+    if (o.resetFeeBalances) {
+      const students = await getStudents();
+      students.forEach(s => { s.feePaid = 0; s.fee = 'Unpaid'; });
+      await saveStudents(students);
+    }
+    if (o.activityLog) await saveList(KEY.ACTIVITY, []);
+    await logActivity('Data cleared for a new session/term', '🎓', 'success');
+  }
+
   /* ═══════════ PUBLIC API ═══════════ */
   return {
+    eraseSessionData,
     login, getAdminUser, updateAdminProfile, changeAdminPassword,
     getStats, getSettings, saveSettings, getTimetable,
     getStudents, saveStudents, addStudent, updateStudent, removeStudent,
@@ -10124,8 +10181,13 @@ window.SMA = (() => {
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Proprietress / Principal's Comment <span>*</span></label>
-        <textarea class="form-control" id="bulkCommentText" style="min-height:100px" placeholder="e.g. Keep up the excellent work…"></textarea>
+        <label class="form-label">Comment type</label>
+        <select class="form-control" id="bulkCommentMode" onchange="updateBulkCommentMode()" style="margin-bottom:.8rem">
+          <option value="same">Same comment for everyone</option>
+          <option value="grade">Different comment for each grade (A to F)</option>
+        </select>
+        <div id="bulkGradeFields" style="display:none"></div>
+        <textarea class="form-control" id="bulkCommentText" aria-label="Proprietress / Principal's Comment" style="min-height:100px" placeholder="e.g. Keep up the excellent work…"></textarea>
       </div>
       <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--text);margin-top:.25rem">
         <input type="checkbox" id="bulkCommentSkipCustom" onchange="updateBulkCommentCountPreview()">
@@ -10835,10 +10897,29 @@ function _bulkCommentTargetList() {
   return { base, targets };
 }
 
+const BULK_GRADES = ['A','B','C','D','E','F'];
+
+// Overall grade from the average score, the same way the report card works it out
+function _overallGrade(d) {
+  const avg = d.results.reduce((sum, r) => sum + (Number(r.total) || 0), 0) / (d.results.length || 1);
+  return gradeAdm(avg.toFixed(1));
+}
+
+function updateBulkCommentMode() {
+  const byGrade = document.getElementById('bulkCommentMode').value === 'grade';
+  document.getElementById('bulkGradeFields').style.display = byGrade ? '' : 'none';
+  document.getElementById('bulkCommentText').style.display = byGrade ? 'none' : '';
+  updateBulkCommentCountPreview();
+}
+
 function updateBulkCommentCountPreview() {
   const el = document.getElementById('bulkCommentCountPreview');
   if (!el) return;
   const { base, targets } = _bulkCommentTargetList();
+  BULK_GRADES.forEach(g => {
+    const c = document.getElementById('bulkGradeCount' + g);
+    if (c) c.textContent = targets.filter(d => _overallGrade(d) === g).length;
+  });
   if (!base.length) {
     el.textContent = 'No students match this scope.';
     return;
@@ -10850,9 +10931,13 @@ function updateBulkCommentCountPreview() {
 
 function openBulkCommentModal() {
   document.getElementById('bulkCommentText').value = '';
+  document.getElementById('bulkGradeFields').innerHTML = BULK_GRADES.map(g =>
+    `<div style="margin-bottom:.6rem"><label class="form-label">Grade ${g} (${remarkAdm(g)}): <span id="bulkGradeCount${g}">0</span> student(s)</label>
+     <textarea class="form-control" id="bulkGradeText${g}" style="min-height:48px" placeholder="Leave blank to skip grade ${g}"></textarea></div>`).join('');
+  document.getElementById('bulkCommentMode').value = 'same';
   document.getElementById('bulkCommentSkipCustom').checked = false;
   document.getElementById('bulkCommentScope').value = 'filtered';
-  updateBulkCommentCountPreview();
+  updateBulkCommentMode();
   document.getElementById('bulkCommentModal').classList.add('open');
 }
 function closeBulkCommentModal() {
@@ -10860,14 +10945,18 @@ function closeBulkCommentModal() {
 }
 
 async function applyBulkComment() {
-  const comment = document.getElementById('bulkCommentText').value.trim();
-  if (!comment) { showToast('Please enter a comment to apply', 'error'); return; }
+  const byGrade = document.getElementById('bulkCommentMode').value === 'grade';
+  const text = id => document.getElementById(id).value.trim();
+  const commentFor = d => text(byGrade ? 'bulkGradeText' + _overallGrade(d) : 'bulkCommentText');
+  if (byGrade ? !BULK_GRADES.some(g => text('bulkGradeText' + g)) : !text('bulkCommentText')) {
+    showToast('Please enter a comment to apply', 'error'); return;
+  }
 
-  const { targets } = _bulkCommentTargetList();
+  const targets = _bulkCommentTargetList().targets.filter(d => commentFor(d));
   if (!targets.length) { showToast('No students match this scope — nothing to apply.', 'error'); return; }
 
   const scopeLabel = document.getElementById('bulkCommentScope').value === 'all' ? 'all students with results' : 'the currently filtered students';
-  if (!confirm(`Apply this comment to ${targets.length} student${targets.length!==1?'s':''} (${scopeLabel})?\n\nYou can still open any individual student's result sheet afterward to give them a different comment.`)) return;
+  if (!confirm(`Apply ${byGrade ? 'these grade comments' : 'this comment'} to ${targets.length} student${targets.length!==1?'s':''} (${scopeLabel})?\n\nYou can still open any individual student's result sheet afterward to give them a different comment.`)) return;
 
   const btn = document.getElementById('bulkCommentApplyBtn');
   btn.disabled = true;
@@ -10878,8 +10967,10 @@ async function applyBulkComment() {
     const snap = await db.collection('config').doc('results').get();
     const allResults = snap.exists ? (snap.data() || {}) : {};
 
+    const comments = new Map(targets.map(d => [String(d.student.id), commentFor(d)]));
     targets.forEach(d => {
       const studentId = d.student.id;
+      const comment = comments.get(String(studentId));
       const records = allResults[studentId] || [];
       allResults[studentId] = records.map(r => ({ ...r, proprietressComment: comment, proprietressCommentSource: 'bulk' }));
     });
@@ -10888,7 +10979,7 @@ async function applyBulkComment() {
     // Keep in-memory card data consistent so the UI reflects the change immediately.
     const targetIds = new Set(targets.map(d => String(d.student.id)));
     _admCardData = _admCardData.map(d => targetIds.has(String(d.student.id))
-      ? { ...d, results: d.results.map(r => ({ ...r, proprietressComment: comment, proprietressCommentSource: 'bulk' })) }
+      ? { ...d, results: d.results.map(r => ({ ...r, proprietressComment: comments.get(String(d.student.id)), proprietressCommentSource: 'bulk' })) }
       : d);
 
     closeBulkCommentModal();
@@ -11399,7 +11490,7 @@ async function loadPendingResultSubmissions() {
       return;
     }
 
-    const typeLabels = { full:'Full Sheet (CA1+CA2+Exam)', exam:'Exam /60', ca1:'C.A 1 /20', ca2:'C.A 2 /20' };
+    const typeLabels = { full:'Full Sheet (CA1+CA2+Exam)', exam:'Exam /60', ca1:'C.A 1 / Mid-Term /20', ca2:'C.A 2 /20' };
     const statusColors = { pending:'#fef3c7', approved:'#d1fae5', rejected:'#fee2e2' };
     const statusText   = { pending:'#92400e', approved:'#065f46', rejected:'#991b1b' };
     const statusIcons  = { pending:'⏳', approved:'✅', rejected:'❌' };
@@ -11506,7 +11597,7 @@ async function previewResultSubmission(docId) {
     sub = snap.data();
   } catch(e) { alert('Error: ' + e.message); return; }
 
-  const typeLabels = { full:'Full Sheet (CA1+CA2+Exam)', exam:'Examination /60', ca1:'C.A 1 /20', ca2:'C.A 2 /20' };
+  const typeLabels = { full:'Full Sheet (CA1+CA2+Exam)', exam:'Examination /60', ca1:'C.A 1 / Mid-Term /20', ca2:'C.A 2 /20' };
   const getMax = t => t==='ca1'||t==='ca2' ? 20 : t==='exam' ? 60 : 100;
   const maxS = getMax(sub.type);
 
@@ -11539,7 +11630,7 @@ async function previewResultSubmission(docId) {
 
   const isFull = sub.type === 'full';
   const headerCols = isFull
-    ? '<th>#</th><th>Student Name</th><th>CA1 /20</th><th>CA2 /20</th><th>Exam /60</th><th>Total /100</th><th>Grade</th>'
+    ? '<th>#</th><th>Student Name</th><th>CA1 (Mid-Term) /20</th><th>CA2 /20</th><th>Exam /60</th><th>Total /100</th><th>Grade</th>'
     : `<th>#</th><th>Student Name</th><th>Score /${maxS}</th><th>Grade</th>`;
 
   const html = `<div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem">
@@ -11557,6 +11648,7 @@ async function previewResultSubmission(docId) {
         <tbody>${rows || '<tr><td colspan="7" style="text-align:center;padding:1rem;color:var(--muted)">No scores</td></tr>'}</tbody>
       </table>
     </div>
+    ${(sub.scores||[]).filter(x => x.comment).map(x => `<div style="font-size:.8rem;margin-top:.4rem">💬 <strong>${String(x.name).replace(/</g,'&lt;')}:</strong> ${String(x.comment).replace(/</g,'&lt;')}</div>`).join('')}
     ${sub.teacherComment ? `<div style="margin-top:.75rem;background:var(--bg);border-radius:8px;padding:.65rem .9rem"><div style="font-size:.7rem;font-weight:700;color:var(--navy);margin-bottom:.2rem;text-transform:uppercase;letter-spacing:.5px">Teacher Comment</div><div style="font-size:.82rem;font-style:italic">${sub.teacherComment}</div></div>` : ''}
     ${sub.notes ? `<div style="margin-top:.5rem;background:#fffbeb;border-radius:8px;padding:.5rem .75rem;font-size:.78rem;color:#92400e">📝 ${sub.notes}</div>` : ''}
     ${sub.status === 'approved' ? `<div style="margin-top:.6rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.5rem .75rem;font-size:.76rem;color:#1e40af">✏️ This sheet is already approved. You can still correct scores above — saving will immediately update the affected students' records.</div>` : ''}
@@ -11680,8 +11772,16 @@ async function _syncResultSubmissionToRecords(sub, docId) {
       String(r.term) === String(sub.term) &&
       r.type === sub.type
     );
-    if (idx >= 0) existing[idx] = resultRecord;
+    // Comment is per student. A blank one never wipes a saved comment or domain rating.
+    const author = (await SMA.getTeachers()).find(t => t.username === sub.teacherUsername);
+    const byClassTeacher = !!author && (author.type !== 'secondary' || author.classTeacherOf === sub.class);
+    const comment = byClassTeacher ? (entry.comment || sub.proprietressComment || '') : '';
+    const kept = key => existing.find(r => r[key])?.[key];
+    resultRecord.proprietressComment = comment || kept('proprietressComment') || '';
+    resultRecord.teacherComment = sub.teacherComment || kept('teacherComment') || '';
+    if (idx >= 0) existing[idx] = { ...existing[idx], ...resultRecord };
     else existing.push(resultRecord);
+    if (comment) existing.forEach(r => { r.proprietressComment = comment; r.proprietressCommentSource = 'custom'; });
     allResults[student.id] = existing;
     matched++;
   }
@@ -12055,5 +12155,96 @@ _registerPageHook('exams', () => {
 });
 </script>
 <script src="sma-push-notifications.js"></script>
+<script>
+/* Bulk approval: tick items for a custom approval, or approve / decline everything listed */
+(function () {
+  // first button of each approval pair -> [approve call, decline call]
+  const KINDS = {
+    approveItem:                 a => [['approveItem', ...a], ['rejectItem', ...a]],
+    approveDomainApproval:       a => [['approveDomainApproval', a[0]], ['declineDomainApproval', a[0]]],
+    promptConfirmPayment:        a => [['confirmPayment', a[0]], ['rejectPayment', a[0]]],
+    approveAttendanceSubmission: a => [['approveAttendanceSubmission', a[0]], ['rejectAttendanceSubmission', a[0]]],
+    approveResultSubmission:     a => [['approveResultSubmission', a[0]], ['rejectResultSubmission', a[0]]],
+    quickApprove:                a => [['quickApprove', a[0], a[1], 'Approved'], ['quickApprove', a[0], a[1], 'Rejected']],
+  };
+  let busy = false;
+  const bars = new Map(); // list container -> toolbar
+
+  const boxesIn = list => [...list.querySelectorAll('input.bulk-box')];
+
+  async function run(list, decline, all) {
+    if (busy) return;
+    const picked = boxesIn(list).filter(b => all || b.checked);
+    if (!picked.length) { showToast('Tick at least one item first.', 'error'); return; }
+    const jobs = picked.map(b => b.bulkCalls[decline ? 1 : 0]);
+    if (!confirm(`${decline ? 'Decline' : 'Approve'} ${jobs.length} item(s)?`)) return;
+    const askReason = window.prompt;
+    let reason = '';
+    if (decline) {
+      reason = askReason('One reason for all declined items (optional):', '');
+      if (reason === null) return;
+    }
+    busy = true;
+    window.prompt = () => reason;
+    let failed = 0;
+    try {
+      for (const [fn, ...args] of jobs) { // one at a time so saves don't overwrite each other
+        try { await window[fn](...args); } catch (e) { failed++; console.error(fn, e); }
+      }
+    } finally {
+      window.prompt = askReason;
+      busy = false;
+    }
+    if (failed) showToast(`${failed} item(s) failed. They are still pending.`, 'error');
+  }
+
+  function makeBar(list) {
+    const bar = document.createElement('div');
+    bar.className = 'bulk-bar';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0';
+    bar.innerHTML = `<label style="display:flex;gap:.35rem;align-items:center;font-size:.8rem;font-weight:700"><input type="checkbox" data-act="pick"> Select all</label>
+      <button type="button" class="btn btn-xs btn-green" data-act="as">✓ Approve selected</button>
+      <button type="button" class="btn btn-xs btn-danger" data-act="ds">✕ Decline selected</button>
+      <button type="button" class="btn btn-xs btn-outline" data-act="aa">Approve all</button>
+      <button type="button" class="btn btn-xs btn-outline" data-act="da">Decline all</button>`;
+    bar.addEventListener('click', e => {
+      const act = e.target.dataset.act;
+      if (act === 'pick') boxesIn(list).forEach(b => b.checked = e.target.checked);
+      else if (act) run(list, act[0] === 'd', act[1] === 'a');
+    });
+    return bar;
+  }
+
+  function scan() {
+    document.querySelectorAll('button[onclick]').forEach(btn => {
+      if (btn.dataset.bulk) return;
+      const m = btn.getAttribute('onclick').match(/^(\w+)\(([^)]*)\)$/); // skips preview-popup buttons
+      if (!m || !KINDS[m[1]]) return;
+      if (m[1] === 'quickApprove' && !m[2].includes("'Approved'")) return;
+      if (btn.closest('.modal, .modal-backdrop, #reviewModal, #proofModal')) return;
+      const list = btn.parentElement.closest('[id]');
+      if (!list) return;
+      btn.dataset.bulk = '1';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'bulk-box';
+      box.title = 'Select this item';
+      box.style.cssText = 'width:18px;height:18px;margin-right:.4rem';
+      box.bulkCalls = KINDS[m[1]]([...m[2].matchAll(/'([^']*)'/g)].map(x => x[1]));
+      btn.before(box);
+      if (!bars.has(list)) {
+        const bar = makeBar(list);
+        (list.tagName === 'TBODY' ? list.closest('table') : list).before(bar);
+        bars.set(list, bar);
+      }
+    });
+    bars.forEach((bar, list) => {
+      if (!list.querySelector('input.bulk-box')) { bar.remove(); bars.delete(list); }
+    });
+  }
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
+</script>
 </body>
 </html>

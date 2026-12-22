@@ -2209,6 +2209,25 @@ window.SMA = (() => {
         </div>
 
         <!-- GRADES / RESULTS -->
+        <div class="tab-page" id="tab-class-results">
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem">
+            <select class="form-control" id="crClass" style="width:auto" aria-label="Class" onchange="loadClassResults()"></select>
+            <select class="form-control" id="crStudent" style="width:auto" aria-label="Student" onchange="showClassResult()"></select>
+          </div>
+          <div id="crView"></div>
+        </div>
+
+        <div class="tab-page" id="tab-midterm">
+          <div style="background:linear-gradient(135deg,var(--navy),#2563eb);color:#fff;border-radius:16px;padding:1.2rem;margin-bottom:1rem">
+            <h2 style="margin:0">🎯 Mid-Term Scores (CA 1)</h2><div id="mtTermText" style="opacity:.85"></div>
+          </div>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem">
+            <select class="form-control" id="mtClass" style="width:auto" aria-label="Class" onchange="loadMidTerm()"></select>
+            <select class="form-control" id="mtSubject" style="width:auto" aria-label="Subject" onchange="loadMidTerm()"></select>
+          </div>
+          <div id="mtList"></div>
+        </div>
+
         <div class="tab-page" id="tab-grades">
           <div class="section-hdr">
             <h2>📊 Grades &amp; Examination Results</h2>
@@ -2676,7 +2695,7 @@ window.SMA = (() => {
           <label class="form-label">Score Entry Mode</label>
           <select class="form-control" id="gradeType" onchange="loadGradeStudents()">
             <option value="full">Full Sheet — CA1 + CA2 + Exam + Total</option>
-            <option value="ca1">C.A 1 Only (Max: 20)</option>
+            <option value="ca1">C.A 1 / Mid-Term Only (Max: 20)</option>
             <option value="ca2">C.A 2 Only (Max: 20)</option>
             <option value="exam">Examination Only (Max: 60)</option>
           </select>
@@ -2706,20 +2725,20 @@ window.SMA = (() => {
           <span style="background:#fed7aa;color:#c2410c;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:6px">E: 40–44 · Poor</span>
           <span style="background:#fee2e2;color:#991b1b;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:6px">F: 0–39 · Fail</span>
         </div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:.4rem">CA1: /20 &nbsp;·&nbsp; CA2: /20 &nbsp;·&nbsp; Exam: /60 &nbsp;·&nbsp; Total: /100</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:.4rem">CA1 (Mid-Term): /20 &nbsp;·&nbsp; CA2: /20 &nbsp;·&nbsp; Exam: /60 &nbsp;·&nbsp; Total: /100</div>
       </div>
 
       <!-- Teacher Comment -->
       <div style="margin-top:1rem">
         <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Proprietress / Principal's Comment</label>
-          <textarea class="form-control" id="gradeProprietressComment" style="min-height:70px" placeholder="e.g. Keep up the excellent work…"></textarea>
+          <div style="font-size:.8rem;color:var(--muted)">💬 Class teachers: type each student's comment beside their scores. Subject teachers have no comment box.</div>
+          <textarea id="gradeProprietressComment" hidden></textarea>
         </div>
         <div style="font-size:.75rem;color:var(--muted);margin-top:.4rem">💡 Class Teacher's Comment and Name are now entered per child in <strong>🧠 Domains</strong>, so each student gets their own personalised remark and signature instead of one comment for the whole subject sheet.</div>
       </div>
     </div>
     <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-      <div style="font-size:.78rem;color:var(--muted)">💡 CA1 /20 · CA2 /20 · Exam /60 = Total /100. After saving, submit via <strong>Exam Results</strong>.</div>
+      <div style="font-size:.78rem;color:var(--muted)">💡 CA1 (Mid-Term) /20 · CA2 /20 · Exam /60 = Total /100. After saving, submit via <strong>Exam Results</strong>.</div>
       <div style="display:flex;gap:.5rem">
         <button class="btn btn-outline" onclick="closeGradeModal()">Cancel</button>
         <button class="btn btn-green" id="gradeSaveBtn" onclick="saveGrades()">💾 Save Score Sheet</button>
@@ -3498,6 +3517,8 @@ function buildNav() {
     <button class="nav-item" onclick="showTab('lesson-plans',this)"><span class="nav-icon">📚</span>Lesson Plans<span class="nav-badge gold" id="navLPBadge">2</span></button>
     <div class="nav-section-label">Classroom</div>
     <button class="nav-item" onclick="showTab('students',this)"><span class="nav-icon">👥</span>My Students</button>
+    <button class="nav-item" onclick="showTab('class-results',this);openClassResults()"><span class="nav-icon">🧾</span>Class Results</button>
+    <button class="nav-item" onclick="showTab('midterm',this);openMidTerm()"><span class="nav-icon">🎯</span>Mid-Term Scores</button>
     <button class="nav-item" onclick="showTab('grades',this)"><span class="nav-icon">📊</span>Grades & Assessment</button>
     <button class="nav-item" onclick="showTab('exam-results',this)"><span class="nav-icon">📋</span>Exam Results<span class="nav-badge gold" id="navResultsBadge"></span></button>
     <button class="nav-item" onclick="showTab('online-exam',this);initExamTab()"><span class="nav-icon">🖥️</span>Online Exams</button>
@@ -3516,7 +3537,7 @@ function buildNav() {
   // that class's homeroom teacher — so we fold in a "My Students" item, just
   // like a primary/nursery class teacher gets, scoped to that one class.
   const secondaryStudentsNavItem = currentTeacher.classTeacherOf
-    ? `<button class="nav-item" onclick="showTab('students',this)"><span class="nav-icon">👥</span>My Students</button>\n    `
+    ? `<button class="nav-item" onclick="showTab('students',this)"><span class="nav-icon">👥</span>My Students</button>\n    <button class="nav-item" onclick="showTab('class-results',this);openClassResults()"><span class="nav-icon">🧾</span>Class Results</button>\n    `
     : '';
   const secondaryNav = `
     <div class="nav-section-label">Main</div>
@@ -3526,7 +3547,8 @@ function buildNav() {
     <button class="nav-item" onclick="showTab('my-content',this)"><span class="nav-icon">📋</span>My Uploads</button>
     <button class="nav-item" onclick="showTab('lesson-plans',this)"><span class="nav-icon">📚</span>Lesson Plans<span class="nav-badge gold" id="navLPBadge">2</span></button>
     <div class="nav-section-label">Classes</div>
-    ${secondaryStudentsNavItem}<button class="nav-item" onclick="showTab('grades',this)"><span class="nav-icon">📊</span>Grades & Assessment</button>
+    ${secondaryStudentsNavItem}<button class="nav-item" onclick="showTab('midterm',this);openMidTerm()"><span class="nav-icon">🎯</span>Mid-Term Scores</button>
+    <button class="nav-item" onclick="showTab('grades',this)"><span class="nav-icon">📊</span>Grades & Assessment</button>
     <button class="nav-item" onclick="showTab('exam-results',this)"><span class="nav-icon">📋</span>Exam Results<span class="nav-badge gold" id="navResultsBadge"></span></button>
     <button class="nav-item" onclick="showTab('online-exam',this);initExamTab()"><span class="nav-icon">🖥️</span>Online Exams</button>
     <button class="nav-item" onclick="showTab('timetable',this)"><span class="nav-icon">📅</span>My Timetable</button>
@@ -3564,7 +3586,7 @@ function showTab(id, navEl) {
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('tab-'+id).classList.add('active');
   if(navEl) navEl.classList.add('active');
-  const titles = {'dashboard':'Dashboard','upload':'Upload Content','my-content':'My Uploads','lesson-plans':'Lesson Plans & Notes','timetable':'My Timetable','students':'My Students','grades':'Grades & Assessment','exam-results':'Examination Results','notifications':'Notifications','announcements':'Announcements','profile':'My Profile','clear-work':'Clear Outdated Work','delete-requests':'Student Delete Requests','subjects':'My Subjects','attendance':'Attendance','online-exam':'Online Examinations'};
+  const titles = {'dashboard':'Dashboard','upload':'Upload Content','my-content':'My Uploads','midterm':'Mid-Term Scores','class-results':'Class Results','lesson-plans':'Lesson Plans & Notes','timetable':'My Timetable','students':'My Students','grades':'Grades & Assessment','exam-results':'Examination Results','notifications':'Notifications','announcements':'Announcements','profile':'My Profile','clear-work':'Clear Outdated Work','delete-requests':'Student Delete Requests','subjects':'My Subjects','attendance':'Attendance','online-exam':'Online Examinations'};
   document.getElementById('topbarTitle').textContent = titles[id]||id;
   document.getElementById('topbarBreadcrumb').textContent = 'Home > '+(titles[id]||id);
   closeSidebar();
@@ -3641,12 +3663,14 @@ function applySchoolSettingsToUI() {
   const n = _termStringToNumber(schoolSettings.term);
   if (n) {
     currentTerm = n;
-    const sel = document.getElementById('globalTermSelect');
-    if (sel) sel.value = String(n);
+    ['globalTermSelect', 'uploadTerm', 'examTerm', 'lpTerm', 'gradeTerm'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      [...el.options].forEach(o => o.defaultSelected = o.value === String(n));
+      el.value = String(n);
+    });
     const lbl = document.getElementById('termLabel');
     if (lbl) lbl.textContent = n+(n==1?'st':n==2?'nd':'rd')+' Term';
-    const up = document.getElementById('uploadTerm');
-    if (up) up.value = String(n);
   }
 }
 
@@ -5549,7 +5573,7 @@ async function renderGrades() {
             const statusColors = {draft:'badge-draft',pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
             const statusIcons = {draft:'📝',pending:'⏳',approved:'✅',rejected:'❌'};
             const maxS = getMaxScore(r.type);
-            const typeLabels = {exam:'Exam (60)',ca1:'C.A 1 (20)',ca2:'C.A 2 (20)'};
+            const typeLabels = {exam:'Exam (60)',ca1:'C.A 1 / Mid-Term (20)',ca2:'C.A 2 (20)'};
             return `<div class="content-item" style="border-bottom:1px solid var(--border);border-radius:0;margin:0">
               <div class="content-item-icon" style="background:${r.status==='approved'?'#d1fae5':r.status==='pending'?'#fef3c7':r.status==='rejected'?'#fee2e2':'var(--bg)'}">${statusIcons[r.status]||'📊'}</div>
               <div class="content-item-body">
@@ -5589,7 +5613,7 @@ async function renderExamResultsTab() {
 
   if(!document.getElementById('examResultsContent')) return;
 
-  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 (20)',ca2:'C.A 2 (20)'};
+  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 / Mid-Term (20)',ca2:'C.A 2 (20)'};
   const statusColors = {draft:'badge-draft',pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected'};
   const statusIcons = {draft:'📝',pending:'⏳',approved:'✅',rejected:'❌'};
 
@@ -5650,7 +5674,7 @@ async function renderExamResultsTab() {
           <div id="scoreTable_${r.id}" style="display:none">
             <div class="table-wrap" style="max-height:320px;overflow-y:auto;margin-bottom:.75rem">
               <table>
-                <thead><tr><th>#</th><th>Student Name</th><th>CA1 /20</th><th>CA2 /20</th><th>Exam /60</th><th>Total /100</th><th>Grade</th><th>Remark</th></tr></thead>
+                <thead><tr><th>#</th><th>Student Name</th><th>CA1 (Mid-Term) /20</th><th>CA2 /20</th><th>Exam /60</th><th>Total /100</th><th>Grade</th><th>Remark</th></tr></thead>
                 <tbody>
                   ${r.scores.map((s,i)=>{
                     const isFull = r.type === 'full';
@@ -5817,7 +5841,10 @@ async function editResult(id){
     });
   }
 
-  document.getElementById('gradeProprietressComment').value = r.proprietressComment || '';
+  document.querySelectorAll('#gradeScoreRows .grade-comment').forEach(c => {
+    c.value = byName[c.dataset.name]?.comment || r.proprietressComment || '';
+  });
+  document.getElementById('gradeProprietressComment').value = '';
 }
 
 function populateGradeClassOptions(){
@@ -5902,7 +5929,7 @@ async function loadGradeStudents() {
   }
 
   if (type === 'full') {
-    // ── Full sheet: CA1 /20 + CA2 /20 + Exam /60 = Total /100 ──
+    // ── Full sheet: CA1 (Mid-Term) /20 + CA2 /20 + Exam /60 = Total /100 ──
     div.innerHTML = `
       <div style="background:linear-gradient(135deg,#f0f4ff,#fafbff);border:1.5px solid #c7d2fe;border-radius:10px;padding:.7rem 1rem;margin-bottom:.85rem;font-size:.8rem;color:#1e40af;font-weight:600">
         📊 Full Score Sheet — enter all three assessments. Total is calculated automatically.
@@ -5912,7 +5939,7 @@ async function loadGradeStudents() {
           <tr style="background:var(--bg)">
             <th style="width:36px">#</th>
             <th>Student Name</th>
-            <th style="text-align:center;color:#059669">CA 1<br><span style="font-size:.68rem;font-weight:400;color:var(--muted)">/20</span></th>
+            <th style="text-align:center;color:#059669">CA 1<br>Mid-Term<br><span style="font-size:.68rem;font-weight:400;color:var(--muted)">/20</span></th>
             <th style="text-align:center;color:#2563eb">CA 2<br><span style="font-size:.68rem;font-weight:400;color:var(--muted)">/20</span></th>
             <th style="text-align:center;color:#7c3aed">Exam<br><span style="font-size:.68rem;font-weight:400;color:var(--muted)">/60</span></th>
             <th style="text-align:center;color:var(--navy)">Total<br><span style="font-size:.68rem;font-weight:400;color:var(--muted)">/100</span></th>
@@ -5956,7 +5983,7 @@ async function loadGradeStudents() {
   } else {
     // ── Single assessment mode ──
     const maxScore = getMaxScore(type);
-    const typeLabel = type==='ca1'?'C.A 1':type==='ca2'?'C.A 2':'Examination';
+    const typeLabel = type==='ca1'?'C.A 1 / Mid-Term':type==='ca2'?'C.A 2':'Examination';
     div.innerHTML = `<div style="background:var(--bg);border-radius:8px;padding:.6rem .9rem;margin-bottom:.75rem;font-size:.8rem;color:var(--muted)">
       <strong style="color:var(--navy)">${typeLabel}</strong> — Max score: <strong style="color:var(--navy)">${maxScore}</strong>
     </div>
@@ -6050,7 +6077,7 @@ async function saveGrades() {
       const exam = examInput && examInput.value !== '' ? Math.min(parseInt(examInput.value)||0, 60) : null;
       if (ca1 !== null || ca2 !== null || exam !== null) hasScore = true;
       const total = (ca1??0) + (ca2??0) + (exam??0);
-      scores.push({ name, ca1, ca2, exam, score: total, total });
+      scores.push({ name, ca1, ca2, exam, score: total, total, comment: row.querySelector('.grade-comment')?.value.trim() || '' });
     });
   } else {
     // Single assessment mode
@@ -6060,8 +6087,9 @@ async function saveGrades() {
     inputs.forEach(inp=>{
       const val = parseInt(inp.value);
       const name = inp.dataset.name;
+      const comment = inp.closest('tr').querySelector('.grade-comment')?.value.trim() || '';
       if(!isNaN(val)){
-        const entry = {name, score:val};
+        const entry = {name, score:val, comment};
         entry[type] = val; // store under ca1/ca2/exam key too
         scores.push(entry);
         hasScore = true;
@@ -6247,7 +6275,7 @@ async function openSubmitResultsModal(preSelectId) {
   const examResults = await getExamResults();
   const drafts = examResults.filter(r=>r.teacher===t.username && (r.status==='draft'||r.status==='rejected'));
   const list = document.getElementById('submitSheetList');
-  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 (20)',ca2:'C.A 2 (20)'};
+  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 / Mid-Term (20)',ca2:'C.A 2 (20)'};
 
   if(!drafts.length){
     list.innerHTML=`<div class="empty-state"><div class="icon">📊</div><h3>No sheets ready to submit</h3><p>Enter and save scores first, then come back to submit.</p></div>`;
@@ -6310,7 +6338,7 @@ async function submitResultsNext() {
   const r = (await getExamResults()).find(x=>x.id===submitSelectedId);
   if(!r) return;
   const maxS = getMaxScore(r.type);
-  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 (20)',ca2:'C.A 2 (20)'};
+  const typeLabels = {full:'Full Sheet (CA1+CA2+Exam)',exam:'Examination (60)',ca1:'C.A 1 / Mid-Term (20)',ca2:'C.A 2 (20)'};
   const avg = r.scores.length ? (r.scores.reduce((s,x)=>s+x.score,0)/r.scores.length).toFixed(1) : '—';
 
   document.getElementById('previewClass').textContent = r.class;
@@ -10526,5 +10554,406 @@ async function declineDeleteRequest(docId, studentId, itemType) {
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="sma-push-notifications.js"></script>
+<script>
+/* Live update when the admin changes the session or term */
+(function () {
+  let started = false;
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user || started) return;
+    started = true;
+    firebase.firestore().collection('config').doc('settings').onSnapshot(snap => {
+      if (!snap.exists) return;
+      const next = snap.data();
+      const changed = next.term !== schoolSettings.term || next.session !== schoolSettings.session;
+      const loaded = !!schoolSettings.term;
+      schoolSettings = next;
+      if (loaded && changed) refresh(next);
+    }, err => console.warn('settings listener', err));
+  });
+  function refresh() {
+    applySchoolSettingsToUI();
+    if (currentTeacher) renderDashboard();
+  }
+})();
+</script>
+<script>
+/* Mid-term entry: saved as an ordinary CA1 score sheet, so it goes through the same admin approval */
+let _mtSheet = null, _mtKey = '', _mtLoad = 0;
+const _mtEsc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+function openMidTerm() {
+  const keep = ['mtClass', 'mtSubject'].map(id => document.getElementById(id).value);
+  populateGradeClassOptions();
+  [['mtClass', 'gradeClass', 0], ['mtSubject', 'gradeSubject', 1]].forEach(([to, from, i]) => {
+    const el = document.getElementById(to);
+    el.innerHTML = document.getElementById(from).innerHTML;
+    if ([...el.options].some(o => o.value === keep[i])) el.value = keep[i];
+  });
+  loadMidTerm();
+}
+
+function midTermPct(input) {
+  const v = input.value === '' ? null : Number(input.value);
+  input.closest('tr').querySelector('b').textContent = v !== null && v >= 0 && v <= 20 ? (v * 5) + '%' : '—';
+}
+
+async function loadMidTerm() {
+  const cls = document.getElementById('mtClass').value, subject = document.getElementById('mtSubject').value;
+  const box = document.getElementById('mtList'), term = currentTerm, load = ++_mtLoad;
+  _mtKey = ''; _mtSheet = null;
+  document.getElementById('mtTermText').textContent = ['', '1st', '2nd', '3rd'][term] + ' Term · each score is out of 20';
+  if (!cls || !subject) { box.innerHTML = '<div class="empty-state"><h3>Choose a class and subject</h3></div>'; return; }
+  const names = (await buildStudentsDict(subject))[cls] || [];
+  const sheets = (await getExamResults()).filter(r => r.teacher === currentTeacher.username && r.class === cls && r.subject === subject && Number(r.term) === term);
+  if (load !== _mtLoad) return; // the teacher picked something else meanwhile
+  if (!names.length) { box.innerHTML = '<div class="empty-state"><h3>No students in this class</h3></div>'; return; }
+  const saved = new Map();
+  sheets.forEach(r => r.scores.forEach(x => {
+    const ca = r.type === 'ca1' ? (x.ca1 ?? x.score) : r.type === 'full' ? x.ca1 : null;
+    if (ca !== null && ca !== undefined) saved.set(x.name, ca);
+  }));
+  _mtSheet = sheets.filter(r => r.type === 'ca1' && r.status !== 'approved').pop() || null;
+  _mtKey = JSON.stringify([cls, subject, term]);
+  box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>#</th><th>Student</th><th>CA 1 /20</th><th>Percentage</th></tr></thead><tbody>${names.map((n, i) => `
+      <tr><td>${i + 1}</td><td style="font-weight:600">${_mtEsc(n)}</td>
+      <td><input type="number" class="form-control mt-score" min="0" max="20" step="1" data-name="${_mtEsc(n)}" value="${_mtEsc(saved.get(n) ?? '')}" style="width:90px" oninput="midTermPct(this)"></td>
+      <td><b style="font-size:1.05rem;color:var(--navy)">—</b></td></tr>`).join('')}</tbody></table></div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+      <button class="btn btn-outline" onclick="saveMidTerm(false)">💾 Save</button>
+      <button class="btn btn-primary" onclick="saveMidTerm(true)">📤 Save &amp; Submit to Admin</button>
+    </div>`;
+  box.querySelectorAll('.mt-score').forEach(midTermPct);
+}
+
+async function saveMidTerm(submit) {
+  if (!_mtKey) return;
+  const [cls, subject, term] = JSON.parse(_mtKey);
+  const inputs = [...document.querySelectorAll('.mt-score')];
+  if (inputs.some(i => i.validity.badInput || (i.value !== '' && !(Number.isInteger(+i.value) && +i.value >= 0 && +i.value <= 20))))
+    return showToast('Scores must be whole numbers from 0 to 20', 'error');
+  const scores = inputs.filter(i => i.value !== '').map(i => ({ name: i.dataset.name, score: +i.value, ca1: +i.value }));
+  if (!scores.length) return showToast('Please enter at least one score', 'error');
+  try {
+    const all = await getExamResults();
+    let sheet = _mtSheet && all.find(r => r.id === _mtSheet.id && r.status !== 'approved');
+    if (sheet) sheet.scores = scores;
+    else {
+      sheet = { id: Date.now(), class: cls, subject, term, type: 'ca1', date: new Date().toISOString().split('T')[0], status: 'draft',
+        teacher: currentTeacher.username, teacherName: currentTeacher.name, refNo: 'RES-' + String(all.length + 1).padStart(3, '0'), notes: '', scores, proprietressComment: '' };
+      all.push(sheet);
+    }
+    if (sheet.status === 'pending') // already with admin: update the copy under review first
+      await firebase.firestore().collection('teacher_result_submissions').doc(String(sheet.id)).update({ scores, editedAt: new Date().toISOString() });
+    await setExamResults(all);
+    _mtSheet = sheet;
+    renderGrades();
+    showToast(sheet.status === 'pending' ? '✅ Updated the scores awaiting admin approval' : '✅ Mid-term scores saved', 'success');
+    if (submit && sheet.status !== 'pending') openSubmitResultsModal(sheet.id);
+  } catch (e) {
+    console.error('saveMidTerm', e);
+    showToast('Could not save: ' + e.message, 'error');
+  }
+}
+</script>
+<script>
+/* One comment box for each student on the score sheet */
+new MutationObserver(() => {
+  // Only the class teacher of the selected class writes the Principal's comment
+  const t = currentTeacher, cls = document.getElementById('gradeClass').value;
+  if (!t || !(t.classTeacherOf === cls || (t.type !== 'secondary' && getScopedClasses(t).includes(cls)))) return;
+  document.querySelectorAll('#gradeScoreRows tr').forEach(row => {
+    if (row.querySelector('.grade-comment')) return;
+    const score = row.querySelector('input[data-name]');
+    if (!score) return;
+    const box = document.createElement('textarea');
+    box.className = 'form-control grade-comment';
+    box.dataset.name = score.dataset.name;
+    box.rows = 2;
+    box.placeholder = "Principal's comment";
+    box.setAttribute('aria-label', 'Comment for ' + score.dataset.name);
+    box.style.cssText = 'min-width:200px;font-size:.8rem';
+    row.insertCell(-1).appendChild(box);
+    const head = row.closest('table').querySelector('thead tr');
+    if (head && !head.querySelector('.grade-comment-head')) head.insertAdjacentHTML('beforeend', '<th class="grade-comment-head">Comment</th>');
+  });
+}).observe(document.getElementById('gradeStudentList'), { childList: true, subtree: true });
+</script>
+<script>
+/* Read-only report cards for the class teacher, using the same layout as the admin and student portals */
+(function () {
+  const CSS = ":root{\n      --navy:#b13434;--navy-dark:#7c1515;--navy-mid:#943c3c;\n      \n      --gold:#e0a526;--gold-light:#fdf0d5;--gold-dark:#a8720f;\n      --blue:#dd4242;--blue-light:#e88a8a;\n      --bg:#f0f3ff;--white:#ffffff;\n      --text:#1a1a2e;--muted:#6b7280;--border:#e2e8f0;\n      --success:#059669;--success-bg:#d1fae5;--success-text:#065f46;\n      --danger:#dc2626;--danger-bg:#fee2e2;--danger-text:#991b1b;\n      --warning:#d97706;--warning-bg:#fef3c7;--warning-text:#92400e;\n      --info:#2563eb;--info-bg:#dbeafe;--info-text:#1e40af;\n      --card-shadow:0 2px 16px rgba(177,52,52,0.08);\n      --radius:14px;--sidebar-w:260px;\n    }\n.rc-wrap{font-family:'Segoe UI',Arial,sans-serif;font-size:12.5px;color:#111;max-width:760px;margin:0 auto}\n.rc-header{display:flex;align-items:center;gap:10px;border-bottom:3px double #b13434;padding-bottom:7px;margin-bottom:7px}\n.rc-logo-ph{width:60px;height:60px;border-radius:50%;background:#b13434;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#fff;flex-shrink:0;overflow:hidden}\n.rc-logo-ph img{width:100%;height:100%;object-fit:contain;border-radius:50%}\n.rc-photo-ph{width:60px;height:70px;border:2px solid #b13434;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#ccc;flex-shrink:0;background:#f5f5f5}\n.rc-school-name{font-size:1.2rem;font-weight:900;color:#b13434;text-transform:uppercase;letter-spacing:.5px}\n.rc-school-sub{font-size:.68rem;color:#555;margin-top:1px}\n.rc-report-title{font-size:.82rem;font-weight:800;color:#d81717;text-transform:uppercase;letter-spacing:1px;margin-top:4px;text-decoration:underline}\n.rc-bio-grid{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #b13434;margin-bottom:5px}\n.rc-bio-row{display:flex;border-bottom:1px solid #b0b8d8}\n.rc-bio-row:nth-last-child(-n+2){border-bottom:none}\n.rc-bio-row:nth-child(odd){border-right:1px solid #b0b8d8}\n.rc-bio-lbl{background:#b13434;color:#fff;font-weight:700;padding:3px 6px;min-width:80px;font-size:.67rem;letter-spacing:.3px}\n.rc-bio-val{padding:3px 7px;font-weight:600;flex:1;font-size:.74rem}\n.rc-att-strip{display:flex;gap:4px;margin-bottom:5px}\n.rc-att-box{flex:1;border:1px solid #b0b8d8;text-align:center;padding:3px 4px}\n.rc-att-box .al{font-weight:700;color:#b13434;font-size:.63rem}\n.rc-att-box .av{font-size:.82rem;font-weight:900}\n.rc-sec-title{background:#b13434;color:#fff;text-align:center;font-weight:800;font-size:.7rem;padding:3px 0;letter-spacing:1px;text-transform:uppercase}\n.rc-two-col{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;align-items:start}\n.rc-cog-tbl{width:100%;border-collapse:collapse;font-size:.68rem}\n.rc-cog-tbl th{background:#b13434;color:#fff;padding:2.5px 3px;text-align:center;font-weight:700;font-size:.63rem;border:1px solid #8898d0}\n.rc-cog-tbl th.sl{text-align:left}\n.rc-cog-tbl td{border:1px solid #c8cedf;padding:2px 3px;text-align:center;font-size:.68rem}\n.rc-cog-tbl td.sl{text-align:left;font-weight:600}\n.rc-cog-tbl tr:nth-child(even) td{background:#f3f5fc}\n.rc-cog-tbl tfoot td{background:#b13434;color:#fff;font-weight:800;font-size:.72rem;border-color:#8898d0}\n.rc-cog-tbl tfoot tr.avg-row td{background:#d81717!important;color:#fff!important;font-size:.78rem}\n.rc-dom-tbl{width:100%;border-collapse:collapse;font-size:.68rem}\n.rc-dom-tbl th{background:#b13434;color:#fff;padding:2.5px 4px;font-size:.63rem;font-weight:700;border:1px solid #8898d0}\n.rc-dom-tbl td{border:1px solid #c8cedf;padding:2px 4px}\n.rc-dom-tbl tr:nth-child(even) td{background:#f3f5fc}\n.r-hi{color:#059669;font-weight:700}\n.r-ac{color:#2563EB;font-weight:700}\n.r-av{color:#d97706;font-weight:700}\n.r-lo{color:#dc2626;font-weight:700}\n.rc-cmt-row{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}\n.rc-cmt-box{border:1px solid #b0b8d8;border-radius:3px;overflow:hidden}\n.rc-cmt-hd{background:#b13434;color:#fff;font-size:.63rem;font-weight:700;padding:2px 5px;text-transform:uppercase;letter-spacing:.4px}\n.rc-cmt-bd{padding:4px 5px;font-size:.7rem;min-height:36px}\n.rc-cmt-sig{border-top:1px solid #d0d5e8;padding:2px 5px;font-size:.63rem;color:#555}\n.rc-key{border:1px solid #b0b8d8;border-radius:3px;overflow:hidden;font-size:.63rem}\n.rc-key-hd{background:#b13434;color:#fff;font-weight:700;padding:2px 7px;font-size:.63rem;text-transform:uppercase;letter-spacing:.4px}\n.rc-key-bd{display:flex;flex-wrap:wrap;gap:0;padding:3px 7px;background:#f8f9ff}\n.rc-key-item{display:flex;gap:3px;margin-right:10px;margin-bottom:1px}\n.rc-key-g{font-weight:900;color:#b13434;min-width:8px}\n.rc-next{text-align:center;font-size:.72rem;font-weight:800;color:#b13434;border:1px solid #b13434;padding:3px 0;margin-bottom:4px}\n.rc-footer-txt{text-align:center;font-size:.6rem;color:#888;border-top:1px solid #e5e7eb;padding-top:3px;margin-top:3px}\n.gA{color:#059669;font-weight:800}\n.gB{color:#2563EB;font-weight:800}\n.gC{color:#d97706;font-weight:800}\n.gD{color:#ea580c;font-weight:800}\n.gF{color:#dc2626;font-weight:800}\n@media screen and (max-width:700px){.rc-wrap{font-size:11px}\n.rc-header{gap:6px}\n.rc-logo-ph{width:46px;height:46px;font-size:1.1rem}\n.rc-photo-ph{width:46px;height:54px;font-size:1.2rem}\n.rc-school-name{font-size:1rem}\n.rc-bio-grid{grid-template-columns:1fr}\n.rc-bio-row:nth-child(odd){border-right:none;border-bottom:1px solid #b0b8d8}\n.rc-bio-row:nth-last-child(-n+1){border-bottom:none}\n.rc-bio-lbl{min-width:110px}\n.rc-att-strip{flex-direction:column;gap:3px}\n.rc-att-box{text-align:left;display:flex;align-items:center;justify-content:space-between;padding:4px 8px}\n.rc-att-box .al{font-size:.68rem}\n.rc-att-box .av{font-size:.85rem;margin-left:8px}\n.rc-two-col{grid-template-columns:1fr !important;gap:8px}\n.rc-two-col > *{overflow-x:auto;-webkit-overflow-scrolling:touch}\n.rc-cog-tbl{min-width:380px;font-size:.65rem}\n.rc-cog-tbl th,.rc-cog-tbl td{padding:2px 2px;font-size:.6rem}\n.rc-dom-tbl{min-width:200px;font-size:.65rem}\n.rc-cmt-row{grid-template-columns:1fr !important}\n.rc-key-bd{display:grid;grid-template-columns:1fr 1fr}\n.rc-key-item{margin-right:0}\n}\n@media screen and (max-width:480px){.rc-wrap{font-size:10.5px}\n.rc-school-name{font-size:.88rem;letter-spacing:0}\n.rc-logo-ph{width:38px;height:38px;font-size:.95rem}\n.rc-photo-ph{width:38px;height:46px;font-size:1rem}\n.rc-bio-lbl{min-width:90px;font-size:.62rem}\n.rc-bio-val{font-size:.68rem}\n.rc-cog-tbl{min-width:340px}\n}\n@media(max-width:1024px){:root{--sidebar-w:240px}\n}\n@media(max-width:640px){:root{--radius:12px}\n}\n@media(max-width:380px){:root{--radius:10px}\n}\n";
+  let students = [], results = {}, load = 0;
+  const view = () => document.getElementById('crView');
+  const say = msg => view().innerHTML = `<div class="empty-state"><h3>${msg}</h3></div>`;
+  const esc = v => String(v).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const nameOf = s => ((s.firstName || '') + ' ' + (s.lastName || '')).trim() || s.name || s.username || '';
+
+  function card(currentStudentData, profileAvatar, schoolSettings, records) {
+/* ── Report card helper functions (student portal) ── */
+const BEHAVIOURAL_TRAITS_STU = [
+  'Neatness','Attentiveness','Attitude to work','Emotional stability',
+  'Team work','Honesty','Obedience','Punctuality',
+  'Leadership Ability','Cleanliness','Co-operation'
+];
+const PSYCHOMOTOR_SKILLS_STU = ['Musical Skills','Verbal Skills','Artistic Skills'];
+function _gradeRC(t){t=Number(t);if(t>=70)return'A';if(t>=60)return'B';if(t>=50)return'C';if(t>=45)return'D';if(t>=40)return'E';return'F';}
+function _remarkRC(g){return{A:'Excellent',B:'Very Good',C:'Good',D:'Average',E:'Below Average',F:'Fail'}[g]||'';}
+function _ratingClsRC(r){if(r===null||r===undefined||r==='')return'';const l=String(r).toLowerCase();if(l==='excellent'||l==='high')return'r-hi';if(l==='acceptable')return'r-ac';if(l==='average')return'r-av';if(l==='low')return'r-lo';return'';}
+function _gradeclsRC(g){return({A:'gA',B:'gB',C:'gC',D:'gD',E:'gD',F:'gF'})[g]||'';}
+
+function buildStudentReportCardHTML(results) {
+  const s        = currentStudentData;
+  const settings = schoolSettings;
+  const total    = results.reduce((sum,r) => sum + (r.total||0), 0);
+  const avg      = results.length > 0 ? (total / results.length).toFixed(1) : 0;
+  const overallGrade = _gradeRC(avg);
+  const session   = settings.session || '2025/2026';
+  const termLabel = settings.term    || 'Current Term';
+  const meta      = results[0] || {};
+  const fullName  = ((s.firstName||'') + ' ' + (s.lastName||'')).trim() || (s.name||s.username||'');
+  const printDate = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+
+  const teacherComment      = meta.teacherComment      || '';
+  const proprietressComment = meta.proprietressComment || '';
+  const teacherName         = meta.teacherName || s.classTeacher || '';
+  const nextTermDisplay     = settings.nextTermLabel || settings.nextTermDate || '';
+  const behaviouralRatings  = meta.behaviouralRatings  || s.behaviouralRatings  || {};
+  const psychomotorRatings  = meta.psychomotorRatings  || s.psychomotorRatings  || {};
+  const timesOpened  = meta.timesSchoolOpened || s.timesSchoolOpened || '';
+  const timesPresent = meta.timesPresent      || s.timesPresent      || '';
+  const attRate      = meta.attendanceRate    || s.attendanceRate
+    || (timesOpened && timesPresent
+        ? ((Number(timesPresent) / Number(timesOpened)) * 100).toFixed(1) + '%'
+        : '')
+    || meta.classAvgAttendance || s.classAvgAttendance || '';
+
+  // Compute age from dob
+  let computedAge = s.age || '';
+  if (!computedAge && s.dob && s.dob !== '—') {
+    try {
+      const birth = new Date(s.dob);
+      if (!isNaN(birth)) {
+        const now = new Date();
+        let yrs = now.getFullYear() - birth.getFullYear();
+        const dm = now.getMonth() - birth.getMonth();
+        if (dm < 0 || (dm === 0 && now.getDate() < birth.getDate())) yrs--;
+        computedAge = yrs + ' yrs';
+      }
+    } catch(e) {}
+  }
+
+  // Primary vs Secondary section label
+  const _secCls = ['jss1','jss2','jss3','sss1','sss2','sss3'];
+  const isSecondary = _secCls.includes((s.class||'').toLowerCase().replace(/\s/g,''));
+  const sectionTitle = isSecondary ? 'Secondary Section Report' : 'Primary Section Report';
+
+  const logoUrl = settings.logoUrl || '';
+
+  return `<div class="rc-wrap">
+    <!-- HEADER -->
+    <div class="rc-header">
+      <div class="rc-logo-ph">
+        ${logoUrl ? `<img src="${logoUrl}" alt="logo">` : '🏫'}
+      </div>
+      <div style="flex:1;text-align:center">
+        <div class="rc-school-name">${settings.schoolName||'First Pentagon College'}</div>
+        <div class="rc-school-sub">Nursery, Primary and Secondary School</div>
+        <div class="rc-school-sub">${settings.address||''}${settings.phone?' · '+settings.phone:''}</div>
+        <div class="rc-school-sub" style="font-style:normal">Knowledge for service</div>
+        <div class="rc-report-title">${sectionTitle}</div>
+      </div>
+      <div class="rc-photo-ph">${typeof profileAvatar !== 'undefined' && profileAvatar
+        ? `<img src="${profileAvatar}" style="width:100%;height:100%;object-fit:cover;display:block;" alt="${fullName}">`
+        : '&#128100;'}</div>
+    </div>
+
+    <!-- BIO -->
+    <div class="rc-bio-grid">
+      <div class="rc-bio-row"><div class="rc-bio-lbl">NAME</div><div class="rc-bio-val">${fullName}</div></div>
+      <div class="rc-bio-row"><div class="rc-bio-lbl">AGE</div><div class="rc-bio-val">${computedAge||'—'}</div></div>
+      <div class="rc-bio-row"><div class="rc-bio-lbl">CLASS</div><div class="rc-bio-val">${s.class||''}</div></div>
+      <div class="rc-bio-row"><div class="rc-bio-lbl">GENDER</div><div class="rc-bio-val">${s.gender||'—'}</div></div>
+      <div class="rc-bio-row"><div class="rc-bio-lbl">TERM (SESSION)</div><div class="rc-bio-val">${termLabel} (${session})</div></div>
+      <div class="rc-bio-row"><div class="rc-bio-lbl"></div><div class="rc-bio-val"></div></div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div class="rc-att-strip">
+      <div class="rc-att-box"><div class="al">Number of times school opened</div><div class="av">${timesOpened||'—'}</div></div>
+      <div class="rc-att-box"><div class="al">Number of times present</div><div class="av">${timesPresent||'—'}</div></div>
+      <div class="rc-att-box"><div class="al">Average Attendance for class</div><div class="av">${attRate||'—'}</div></div>
+    </div>
+
+    <!-- COG + AFF titles -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:0">
+      <div class="rc-sec-title">Cognitive Domain</div>
+      <div class="rc-sec-title">Affective Domain</div>
+    </div>
+
+    <!-- COG + AFF content -->
+    <div class="rc-two-col">
+      <!-- COGNITIVE -->
+      <table class="rc-cog-tbl">
+        <thead>
+          <tr>
+            <th class="sl" rowspan="2">SUBJECTS</th>
+            <th colspan="2">C.A</th>
+            <th rowspan="2">EXAM<br>(60)</th>
+            <th rowspan="2">TOTAL<br>(100)</th>
+            <th rowspan="2">GRD</th>
+            <th rowspan="2">REMARKS</th>
+          </tr>
+          <tr><th>1st<br>(20)</th><th>2nd<br>(20)</th></tr>
+        </thead>
+        <tbody>
+          ${results.length ? results.map(r => {
+            const ca1  = r.ca1 !== undefined ? r.ca1 : (r.ca||r.CA||'');
+            const ca2  = r.ca2 !== undefined ? r.ca2 : '';
+            const exam = r.exam !== undefined ? r.exam : (r.Exam||'');
+            const ttl  = r.total||0;
+            const g    = _gradeRC(ttl);
+            return `<tr>
+              <td class="sl">${r.subject||''}</td>
+              <td>${ca1!==''?ca1:'—'}</td>
+              <td>${ca2!==''?ca2:'—'}</td>
+              <td>${exam!==''?exam:'—'}</td>
+              <td><strong>${ttl}</strong></td>
+              <td class="${_gradeclsRC(g)}">${g}</td>
+              <td>${_remarkRC(g)}</td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="7" style="text-align:center;padding:6px;color:#999">No subjects.</td></tr>`}
+        </tbody>
+        <tfoot>
+          <tr><td class="sl" colspan="4">TOTAL SCORE</td><td colspan="3">${total}</td></tr>
+          <tr class="avg-row"><td class="sl" colspan="4">AVERAGE</td><td colspan="3">${avg}%</td></tr>
+          <tr><td class="sl" colspan="4">OVERALL GRADE</td><td colspan="3">${overallGrade}</td></tr>
+        </tfoot>
+      </table>
+
+      <!-- AFFECTIVE -->
+      <table class="rc-dom-tbl">
+        <thead><tr><th>BEHAVIOURAL TRAITS</th><th style="text-align:center">RATINGS</th></tr></thead>
+        <tbody>
+          ${BEHAVIOURAL_TRAITS_STU.map(t => `<tr>
+            <td>${t}</td>
+            <td style="text-align:center" class="${_ratingClsRC(behaviouralRatings[t]||'')}">${behaviouralRatings[t]||''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PSYCHOMOTOR -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px">
+      <div></div>
+      <div>
+        <div class="rc-sec-title" style="margin-bottom:0">Psychomotor Domain</div>
+        <table class="rc-dom-tbl">
+          <tbody>
+            ${PSYCHOMOTOR_SKILLS_STU.map(sk => `<tr>
+              <td>${sk}</td>
+              <td style="text-align:center" class="${_ratingClsRC(psychomotorRatings[sk]||'')}">${psychomotorRatings[sk]||''}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- COMMENTS -->
+    <div class="rc-cmt-row">
+      <div class="rc-cmt-box">
+        <div class="rc-cmt-hd">Class Teacher's Comment / Observation</div>
+        <div class="rc-cmt-bd">${teacherComment||'&nbsp;'}</div>
+        <div class="rc-cmt-sig">Sign: ___________________________&nbsp; Date: ${printDate}</div>
+      </div>
+      <div class="rc-cmt-box">
+        <div class="rc-cmt-hd">Proprietress / Progress Comment / Observation</div>
+        <div class="rc-cmt-bd">${proprietressComment||'&nbsp;'}</div>
+        <div class="rc-cmt-sig">Sign: ___________________________&nbsp; Date: _______________</div>
+      </div>
+    </div>
+
+    <!-- GRADE KEY + NEXT TERM -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;align-items:start">
+      <div class="rc-key">
+        <div class="rc-key-hd">Keys to Grades</div>
+        <div class="rc-key-bd">
+          <div class="rc-key-item"><span class="rc-key-g">A</span><span>= 70–100</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Excellent</span><span>= 70–100</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">B</span><span>= 60–69</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Very Good</span><span>= 75–84</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">C</span><span>= 50–59</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Good</span><span>= 60–74</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">D</span><span>= 45–49</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Average</span><span>= 50–59</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">E</span><span>= 40–44</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Below Average</span><span>= 40–49</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">F</span><span>= 0–39</span></div>
+          <div class="rc-key-item"><span class="rc-key-g">Fail</span><span>= 0–39</span></div>
+        </div>
+      </div>
+      <div>
+        ${nextTermDisplay ? `<div class="rc-next">Next Term Begins: &nbsp;${nextTermDisplay}</div>` : ''}
+        <div style="font-size:.62rem;color:#555;text-align:center;margin-top:3px">${settings.phone?'Tel: '+settings.phone:''}</div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="rc-footer-txt">
+      Printed on ${printDate} &nbsp;·&nbsp; ${settings.schoolName||'First Pentagon College'} &nbsp;·&nbsp; ${session} ${termLabel}
+      ${teacherName ? ' &nbsp;·&nbsp; Class Teacher: ' + teacherName : ''}
+    </div>
+  </div>`;
+}
+
+    return buildStudentReportCardHTML(records);
+  }
+
+  const myClasses = () => currentTeacher.type === 'secondary'
+    ? (currentTeacher.classTeacherOf ? [currentTeacher.classTeacherOf] : [])
+    : getScopedClasses(currentTeacher);
+
+  window.openClassResults = function () {
+    const sel = document.getElementById('crClass'), keep = sel.value, mine = myClasses();
+    sel.innerHTML = mine.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if (mine.includes(keep)) sel.value = keep;
+    loadClassResults();
+  };
+
+  window.loadClassResults = async function () {
+    const cls = document.getElementById('crClass').value, n = ++load;
+    const sel = document.getElementById('crStudent');
+    sel.innerHTML = '';
+    if (!myClasses().includes(cls)) return say('Only class teachers can view class results.');
+    say('Loading…');
+    try {
+      const [all, snap] = await Promise.all([SMA.getStudents(), firebase.firestore().collection('config').doc('results').get()]);
+      if (n !== load) return;
+      results = snap.data() || {};
+      students = all.filter(s => s.class === cls).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+      if (!students.length) return say('No students in this class.');
+      sel.innerHTML = students.map((s, i) => `<option value="${i}">${esc(nameOf(s))}${(results[s.id] || []).some(r => r.subject) ? '' : ' (no result yet)'}</option>`).join('');
+      showClassResult();
+    } catch (e) { console.error('loadClassResults', e); say('Could not load results. Please try again.'); }
+  };
+
+  window.showClassResult = async function () {
+    const s = students[document.getElementById('crStudent').value], n = ++load;
+    if (!s) return;
+    const records = results[s.id] || [];
+    if (!records.some(r => r.subject)) return say('No approved result for this student yet.');
+    try {
+      const [settings, avatar] = await Promise.all([SMA.getSettings(), SMA.getAvatar(s.id).catch(() => null)]);
+      if (n !== load) return;
+      const frame = document.createElement('iframe');
+      frame.title = 'Report card for ' + nameOf(s);
+      frame.setAttribute('sandbox', 'allow-same-origin'); // no scripts inside the card
+      frame.style.cssText = 'width:100%;border:0;background:#fff;border-radius:12px;min-height:600px';
+      frame.onload = () => frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px';
+      frame.srcdoc = `<meta name="viewport" content="width=device-width,initial-scale=1"><base href="${esc(location.href)}"><style>${CSS}body{margin:0;padding:10px;background:#fff}input,textarea,select{pointer-events:none}</style>${card(s, avatar, settings, records)}`;
+      view().replaceChildren(frame);
+    } catch (e) { console.error('showClassResult', e); say('Could not show this result.'); }
+  };
+})();
+</script>
 </body>
 </html>

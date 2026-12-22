@@ -1126,6 +1126,10 @@
           <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
           Results &amp; Grades
         </div>
+        <div class="nav-item" onclick="showTab('midterm',this,'Mid-Term Scores');renderMidTerm()">
+          <span style="width:18px;text-align:center">🎯</span>
+          Mid-Term Scores
+        </div>
         <div class="nav-item" onclick="showTab('timetable',this,'Timetable')">
           <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
           Timetable
@@ -1494,6 +1498,8 @@
         </div>
 
         <!-- TIMETABLE -->
+        <div class="tab-panel" id="tab-midterm"><div id="midTermContent"></div></div>
+
         <div class="tab-panel" id="tab-timetable">
           <div class="card">
             <div class="card-header">
@@ -6255,6 +6261,97 @@ window.openReceipt=async function(id){
   }catch(err){console.error(err);body.textContent='Could not create the receipt. Please refresh the page and try again.';}
 };
 })();
+</script>
+<script>
+/* Live update when the admin changes the session or term */
+(function () {
+  let started = false;
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user || started) return;
+    started = true;
+    firebase.firestore().collection('config').doc('settings').onSnapshot(snap => {
+      if (!snap.exists) return;
+      const next = snap.data();
+      const changed = next.term !== schoolSettings.term || next.session !== schoolSettings.session;
+      const loaded = !!schoolSettings.term;
+      schoolSettings = next;
+      if (loaded && changed) refresh(next);
+    }, err => console.warn('settings listener', err));
+  });
+  function refresh(s) {
+    const label = (s.term || 'Current Term') + ' • ' + (s.session || '');
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    set('currentTermBadge', label);
+    set('heroTermTag', label);
+    set('timetableTermLabel', s.term || '');
+  }
+})();
+</script>
+<style>
+  .mt-hero{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:18px;padding:1.4rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+  .mt-ring{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f5c451 calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
+  .mt-ring b{width:84px;height:84px;border-radius:50%;background:var(--navy);display:grid;place-items:center;font-size:1.35rem}
+  .mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem}
+  .mt-card{background:#fff;border:1px solid #e5e7eb;border-left:5px solid var(--c);border-radius:14px;padding:1rem;box-shadow:0 4px 14px rgba(0,0,0,.06);color:#1f2937}
+  .mt-pct{font-size:1.9rem;font-weight:800;color:var(--c)}
+  .mt-bar{height:8px;border-radius:8px;background:#eef0f4;overflow:hidden;margin:.4rem 0}
+  .mt-bar i{display:block;height:100%;background:var(--c)}
+</style>
+<script>
+/* Mid-term = CA1 (out of 20), shown as a percentage. Same withhold and release rules as full results. */
+async function renderMidTerm(picked) {
+  const box = document.getElementById('midTermContent');
+  const note = (icon, msg) => box.innerHTML = `<div class="empty-state"><div class="es-icon">${icon}</div><p>${msg}</p></div>`;
+  note('⏳', 'Loading…');
+  try {
+    const config = firebase.firestore().collection('config');
+    const held = ((await config.doc('withheldResults').get()).data() || {})[currentStudentData.id];
+    if (held && held.withheld) return note('🚫', 'Your result has been withheld. Please contact the school office.');
+    const settings = await SMA.getSettings();
+    if (settings.resultsReleased !== true) return note('🔒', 'Scores have not been released yet.');
+
+    const current = ['first', 'second', 'third'].findIndex(t => String(settings.term).toLowerCase().startsWith(t)) + 1;
+    const all = await SMA.getResults(currentStudentData.id) || [];
+    const terms = [...new Set([current, ...all.filter(r => (r.ca1 ?? r.ca ?? '') !== '').map(r => Number(r.term))])].filter(t => t >= 1 && t <= 3).sort();
+    const term = Number(picked) || current;
+    const termName = t => ['', 'First Term', 'Second Term', 'Third Term'][t] || '';
+    const picker = `<select class="form-control" style="width:auto;margin-bottom:.8rem" aria-label="Choose term" onchange="renderMidTerm(this.value)">${terms.map(t => `<option value="${t}"${t === term ? ' selected' : ''}>${termName(t)}</option>`).join('')}</select>`;
+    const scores = new Map(); // one score per subject, latest entry wins
+    all.forEach(r => {
+      if ((r.type && r.type !== 'ca1' && r.type !== 'full') || (term && String(r.term) !== String(term))) return;
+      const raw = r.ca1 ?? r.ca;
+      if (raw === null || raw === undefined || raw === '' || isNaN(raw)) return;
+      scores.set(r.subject, Math.min(Math.max(Number(raw), 0), 20));
+    });
+    if (!scores.size) {
+      note('📊', 'No mid-term scores for this term yet.');
+      if (terms.length > 1) box.insertAdjacentHTML('afterbegin', picker);
+      return;
+    }
+
+    const rows = [...scores].map(([subject, ca]) => ({ subject, ca, pct: Math.round(ca * 5) })).sort((a, b) => a.subject.localeCompare(b.subject));
+    const avg = Math.round(rows.reduce((n, r) => n + r.pct, 0) / rows.length);
+    const color = p => p >= 70 ? '#059669' : p >= 50 ? '#2563eb' : p >= 40 ? '#d97706' : '#dc2626';
+    const esc = v => String(v).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+    box.innerHTML = `${picker}
+      <div class="mt-hero">
+        <div class="mt-ring" style="--p:${avg}"><b>${avg}%</b></div>
+        <div><h2 style="margin:0">Mid-Term Scores</h2>
+          <div style="opacity:.85">${termName(term) || esc(settings.term || '')}</div>
+          <div style="margin-top:.4rem;font-size:.85rem">Average across ${rows.length} subject(s)</div></div>
+      </div>
+      <div class="mt-grid">${rows.map(r => `
+        <div class="mt-card" style="--c:${color(r.pct)}">
+          <div style="font-weight:700">${esc(r.subject)}</div>
+          <div class="mt-pct">${r.pct}%</div>
+          <div class="mt-bar"><i style="width:${r.pct}%"></i></div>
+          <div style="font-size:.78rem;color:#6b7280">CA score: ${r.ca} / 20</div>
+        </div>`).join('')}</div>`;
+  } catch (e) {
+    console.error('renderMidTerm', e);
+    note('⚠️', 'Could not load your scores. Please try again.');
+  }
+}
 </script>
 </body>
 </html>
