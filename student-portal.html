@@ -1307,19 +1307,19 @@
               <div class="bt-card-header">
                 <div>
                   <div class="bt-card-eyebrow">Pay to This Account</div>
-                  <div class="bt-card-bank">Moniepoint</div>
+                  <div class="bt-card-bank">First Bank Of Nigeria</div>
                 </div>
                 <div class="bt-card-bank-logo">🏦</div>
               </div>
               <div class="bt-card-body">
                 <div class="bt-acct-name-row">
                   <span class="bt-acct-name-label">Account Name</span>
-                  <span class="bt-acct-name-val">SCHOOL MASTERS ACADEMY</span>
+                  <span class="bt-acct-name-val">PENTAGON INTERNATIONAL SCHOOL</span>
                 </div>
                 <div class="bt-acct-num-section">
                   <div class="bt-acct-num-label">Account Number — tap to copy</div>
                   <div class="bt-acct-num-row">
-                    <div class="bt-acct-num" id="inlineAcctNum">5250373848</div>
+                    <div class="bt-acct-num" id="inlineAcctNum">2005346644</div>
                     <button class="bt-copy-icon-btn" id="inlineCopyBtn" onclick="copyInlineAccount()" title="Copy account number">
                       <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                     </button>
@@ -1452,12 +1452,12 @@
               🏦 School Bank Account (Quick Reference)
             </div>
             <div class="bank-grid">
-              <div class="bank-item"><div class="bi-label">Bank</div><div class="bi-val">Moniepoint</div></div>
-              <div class="bank-item"><div class="bi-label">Account Name</div><div class="bi-val">SCHOOL MASTERS ACADEMY</div></div>
+              <div class="bank-item"><div class="bi-label">Bank</div><div class="bi-val">First Bank Of Nigeria</div></div>
+              <div class="bank-item"><div class="bi-label">Account Name</div><div class="bi-val">PENTAGON INTERNATIONAL SCHOOL</div></div>
               <div class="bank-item acct-num">
                 <div class="bi-label">Account Number</div>
                 <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
-                  <div class="bi-val" id="staticAcctNum">5250373848</div>
+                  <div class="bi-val" id="staticAcctNum">2005346644</div>
                   <button class="btn-sm" onclick="copyStaticAccount()" id="staticCopyBtn" style="font-size:.72rem">📋 Copy</button>
                 </div>
               </div>
@@ -1766,10 +1766,10 @@
       <!-- Bank card -->
       <div class="bank-card">
         <div class="bank-card-label">Outstanding balance: <span id="payAmountStep" style="font-weight:800;opacity:1">₦0</span></div>
-        <div class="bank-card-name">Moniepoint</div>
-        <div class="bank-card-acct-name">Account Name: SCHOOL MASTERS ACADEMY</div>
+        <div class="bank-card-name">First Bank Of Nigeria</div>
+        <div class="bank-card-acct-name">Account Name: PENTAGON INTERNATIONAL SCHOOL</div>
         <div class="bank-card-num-wrap">
-          <div class="bank-card-num" id="bankAcctNum">5250373848</div>
+          <div class="bank-card-num" id="bankAcctNum">2005346644</div>
           <button class="copy-num-btn" id="copyNumBtn" onclick="copyAccountNumber()">📋 Copy</button>
         </div>
         <button class="copy-btn" id="copyAcctBtn" onclick="copyAccountNumber()">
@@ -3546,8 +3546,8 @@ async function processPayment() {
       description:    isPartial ? 'School Fees – Partial Payment' : 'School Fees – Bank Transfer',
       class:          currentStudentData.class,
       method:         'Bank Transfer',
-      bank:           'First Bank of Nigeria',
-      accountNo:      '3098765432',
+      bank:           'First Bank Of Nigeria',
+      accountNo:      '2005346644',
       narration:      currentStudentData.id,
       screenshotProof: payProofDataUrl,
     });
@@ -3657,8 +3657,8 @@ async function submitReuploadProof() {
       description:     'School Fees – Re-submitted (Bank Transfer)',
       class:           currentStudentData.class,
       method:          'Bank Transfer',
-      bank:            'First Bank of Nigeria',
-      accountNo:       '3098765432',
+      bank:            'First Bank Of Nigeria',
+      accountNo:       '2005346644',
       narration:       currentStudentData.id,
       screenshotProof: _reuploadProofDataUrl,
     });
@@ -4038,8 +4038,8 @@ async function submitQuickUpload() {
       description:         isPartial ? 'School Fees – Partial Payment' : 'School Fees – Bank Transfer',
       class:               s.class,
       method:              'Bank Transfer',
-      bank:                'First Bank of Nigeria',
-      accountNo:           '3098765432',
+      bank:                'First Bank Of Nigeria',
+      accountNo:           '2005346644',
       narration:           s.id,
       screenshotProof:     _quickUploadDataUrl,
     });
