@@ -1793,6 +1793,25 @@ window.SMA = (() => {
   };
 })();
 </script>
+<style>
+/* Mobile and tablet fixes */
+img,video,canvas,iframe{max-width:100%}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:900px){
+  [style*="grid-template-columns:1fr 1fr"],[style*="grid-template-columns: 1fr 1fr"],[style*="grid-template-columns:repeat(3"],[style*="grid-template-columns:repeat(4"]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+  .page-content *{min-width:0}
+}
+@media (max-width:640px){
+  html,body{max-width:100%;overflow-x:hidden}
+  table:not(.rc-wrap table){display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .modal{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:92dvh;overflow-y:auto}
+  input,select,textarea{font-size:16px!important;max-width:100%}
+  .modal-footer,.section-hdr,.card-header{flex-wrap:wrap;gap:.5rem}
+  .rc-wrap{overflow-x:auto}
+  .bulk-bar .btn{flex:1 1 40%}
+  #crClass,#crStudent,#mtClass,#mtSubject{width:100%!important}
+}
+</style>
 </head>
 <body>
 
